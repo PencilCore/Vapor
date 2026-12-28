@@ -977,7 +977,7 @@ class OrchestratorTest {
             AssistantMessage(content = listOf(TextContent("answer1 " + "b".repeat(400)))),
             ToolResultMessage(
                 toolCallId = "t1",
-                toolName = "display",
+                toolName = "read_file",
                 content = listOf(TextContent("tree " + "z".repeat(600))),
             ),
             UserMessage.ofText("recent"),
@@ -991,7 +991,7 @@ class OrchestratorTest {
         // 追加新工具结果后，被摘要覆盖的旧工具结果会被 pruneOldToolResults 截短：
         // 这不算前缀变化，缓存摘要继续复用，不重新摘要整段历史。
         history += AssistantMessage(content = listOf(TextContent("calling again")))
-        history += ToolResultMessage(toolCallId = "t2", toolName = "display", content = listOf(TextContent("tiny")))
+        history += ToolResultMessage(toolCallId = "t2", toolName = "read_file", content = listOf(TextContent("tiny")))
         val second = compactor.compact(history, key)
         assertEquals(1, calls)
         assertTrue((second[1] as UserMessage).text.contains("S1"))

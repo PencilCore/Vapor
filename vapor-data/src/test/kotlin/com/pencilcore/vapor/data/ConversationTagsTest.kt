@@ -158,6 +158,12 @@ private class InMemoryTagDao : VaporDao() {
     override suspend fun markMemoryTrashed(id: String, trashedAt: Long?) = Unit
     override suspend fun deleteMemory(id: String) = Unit
     override suspend fun deleteAllMemories() = Unit
+    override suspend fun flashCaptures(): List<FlashCaptureEntity> = emptyList()
+    override suspend fun trashedFlashCaptures(): List<FlashCaptureEntity> = emptyList()
+    override suspend fun flashCapture(id: String): FlashCaptureEntity? = null
+    override suspend fun upsertFlashCapture(flash: FlashCaptureEntity) = Unit
+    override suspend fun deleteFlashCapture(id: String) = Unit
+    override suspend fun deleteAllFlashCaptures() = Unit
     override suspend fun experiences(): List<ExperienceEntity> = emptyList()
     override suspend fun experience(id: String): ExperienceEntity? = null
     override suspend fun upsertExperience(experience: ExperienceEntity) = Unit

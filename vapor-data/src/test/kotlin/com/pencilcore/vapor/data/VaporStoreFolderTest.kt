@@ -18,6 +18,7 @@ private class InMemoryVaporDao : VaporDao() {
     val memoryRows = LinkedHashMap<String, MemoryEntity>()
     val experienceRows = LinkedHashMap<String, ExperienceEntity>()
     val usageRows = LinkedHashMap<String, UsageRecordEntity>()
+    val flashRows = LinkedHashMap<String, FlashCaptureEntity>()
 
     override suspend fun memories(): List<MemoryEntity> =
         memoryRows.values.sortedWith(
@@ -43,6 +44,26 @@ private class InMemoryVaporDao : VaporDao() {
 
     override suspend fun deleteAllMemories() {
         memoryRows.clear()
+    }
+
+    override suspend fun flashCaptures(): List<FlashCaptureEntity> =
+        flashRows.values.filter { it.trashedAt == null }.sortedByDescending { it.createdAt }
+
+    override suspend fun trashedFlashCaptures(): List<FlashCaptureEntity> =
+        flashRows.values.filter { it.trashedAt != null }.sortedByDescending { it.trashedAt }
+
+    override suspend fun flashCapture(id: String): FlashCaptureEntity? = flashRows[id]
+
+    override suspend fun upsertFlashCapture(flash: FlashCaptureEntity) {
+        flashRows[flash.id] = flash
+    }
+
+    override suspend fun deleteFlashCapture(id: String) {
+        flashRows.remove(id)
+    }
+
+    override suspend fun deleteAllFlashCaptures() {
+        flashRows.clear()
     }
 
     override suspend fun experiences(): List<ExperienceEntity> =
