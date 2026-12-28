@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="studio.unl.vapor.debug.DisplaySelfTestActivity"
+            android:exported="true" />
+        <activity
+            android:name="studio.unl.vapor.debug.ChatDisplayE2ETestActivity"
+            android:exported="true" />
+        <activity
+            android:name="studio.unl.vapor.debug.BrowserIframeE2EActivity"
+            android:exported="true" />
+        <activity
+            android:name="studio.unl.vapor.debug.DisplayOverlayDebugActivity"
+            android:exported="true" />
+        <receiver
+            android:name="studio.unl.vapor.debug.DebugClipboardReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.DEBUG_SET_CLIPBOARD" />
+            </intent-filter>
+        </receiver>
+        <!-- 语音唤醒调试入口（仅 debug 构建）：触发唤醒动作 / 用 wav 离线测试 KWS 引擎 -->
+        <receiver
+            android:name="studio.unl.vapor.debug.DebugWakeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.DEBUG_WAKE_TRIGGER" />
+                <action android:name="studio.unl.vapor.DEBUG_WAKE_TEST" />
+            </intent-filter>
+        </receiver>
+        <!-- 悬浮球调试入口（仅 debug 构建）：触发/隐藏悬浮球。之前挂在 main manifest 且 exported=true，
+             release 包里任何 App 发广播都能弹出悬浮球或直接停掉当前任务，现移到 debug source set。 -->
+        <receiver
+            android:name="studio.unl.vapor.overlay.DebugOverlayReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.DEBUG_VIRTUAL_SHOW" />
+                <action android:name="studio.unl.vapor.DEBUG_HIDE_BALL" />
+                <action android:name="studio.unl.vapor.DEBUG_BALL_SHOW" />
+            </intent-filter>
+        </receiver>
+    <receiver
+            android:name="studio.unl.vapor.debug.DebugTimerToolReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.DEBUG_TIMER_TOOL" />
+            </intent-filter>
+        </receiver>
+    <!-- 读屏探针（仅 debug 构建）：adb 广播触发主屏「被清空节点 + 临时触摸探索」对照抓取 -->
+    <receiver
+            android:name="studio.unl.vapor.debug.TreeProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.TREE_PROBE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

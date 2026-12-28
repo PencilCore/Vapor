@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package studio.unl.vapor.i18n
+
+/** Español界面词典 · 分块 15（由生成脚本按中文原文键生成，请勿手工改键名）。 */
+internal fun vEsExact15(): Map<String, String> = mapOf(
+    "预览 · 主界面（最小模糊）" to "Vista previa · Interfaz principal (mínima desenfoque)",
+    "预览 · 文字透出效果" to "Vista previa · Efecto de texto transparente",
+    "预览 · 聊天页（最大模糊）" to "Vista previa · Página de chat (máximo desenfoque)",
+    "预览小帮手" to "Asistente de vista previa",
+    "预设" to "Predeterminado",
+    "风格 · 可留空" to "Estilo · Puede dejarse en blanco",
+    "餐饮" to "Restauración",
+    "饱和度" to "Saturación",
+    "首页" to "Inicio",
+    "马上出字，请稍候" to "El texto aparecerá pronto, por favor espere",
+    "马达类型" to "Tipo de motor",
+    "验证方式" to "Método de verificación",
+    "高" to "Alto",
+    "高级参数" to "Parámetros avanzados",
+    "麦克风" to "Micrófono",
+    "黄色" to "amarillo",
+    "默认" to "Predeterminado",
+    "默认人格" to "Personalidad predeterminada",
+    "默认助理" to "Asistente predeterminado",
+    "默认召回数量 topK" to "Cantidad de recuperación predeterminada topK",
+    "默认音色" to "Timbre predeterminado",
+    "（与上一步的界面树相同）" to "(Igual que el árbol de interfaz del paso anterior)",
+    "（无参数）" to "(sin parámetros)",
+    "（无字段，只记原文）" to "(Sin campo, solo se registra el texto original)",
+    "（未命名会话）" to "(Sesión sin título)",
+    "（没有识别到字段）" to "(No se detectó ningún campo)",
+    "（空段，不参与拼装）" to "(Sección vacía, no participa en el ensamblaje)",
+    "（空）" to "(vacío)",
+    "（附件）" to "(anexo)",
+)

@@ -1,0 +1,4 @@
+<resources>
+    <string name="vapor_accessibility_label">Vapor Screen Reader</string>
+    <string name="vapor_accessibility_description">Allows Vapor to read text and controls on the current screen and, when you approve a tool call, to tap, swipe, type text, perform global actions, and take screenshots to help complete tasks you start. Every sensitive action still requires your confirmation.</string>
+</resources>

@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- get_wifi_info 需要读取 Wi-Fi 连接信息（SSID/RSSI/IP）；之前未声明导致该工具直接失败 -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 终端（app 身份）读写 /sdcard 用户文件需要「所有文件访问」；Android 11+ 由用户在系统设置里手动授予，未授予时 terminal 只能在应用私有工作目录里工作 -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <!-- Android 17（API 37）起访问本机 / 局域网地址（如 10.0.2.2、192.168.x.x 上的本地模型或调试服务）需要本地网络权限，未授予时连接会超时 -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- 允许通过 adb pm grant 授予后直接读写系统设置项（system_settings 工具）；未授予时回退到 Root -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- 语音唤醒常驻前台服务（microphone 类型）：只在前台权限中心打开开关时启动 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- 权限中心开关流程里拉起系统「忽略电池优化」确认弹窗 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 计划任务：精确闹钟（到点准点触发，且 Android 12+ 只有精确闹钟回调才允许后台启动保活前台服务）+
+         重启后重建闹钟 + 任务执行期间持有唤醒锁让 CPU 不休眠 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 设置里「检查更新并下载」：下载 APK 后拉起系统安装器；未授权时跳到系统「安装未知应用」页面 --> 
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Android 11+ 包可见性：附件菜单「拍照」需要解析系统相机 ACTION_IMAGE_CAPTURE。 -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".VaporApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="Vapor"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:usesCleartextTraffic="true">
+        <!-- 桌面入口不再挂在 MainActivity 上：由下面一组 activity-alias 提供，按强调色切换桌面图标底色
+             （VaporAppIcon 负责启用目标 alias、停用其余 alias）。显式启动 MainActivity 的代码不受影响。 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:windowSoftInputMode="adjustResize">
+            <!-- 系统分享目标：任意应用里「分享」文件 / 文字时可选中 Vapor，
+                 打开对话页把文件导入输入区（待发送）、文字回填输入框（解析见 chat/SharedContent.kt）。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <!-- 安装后的引导入口：清单默认启用，只在首次启动前显示。
+             运行期换色不再启用 / 停用它（显式停用清单默认启用的 alias 会结束当前任务、退回桌面），
+             由下面的克隆入口 VaporIconDefaultClone 承担「默认蓝」这一套图标的切换。 -->
+        <!-- 桌面图标：默认蓝（ic_launcher 沿用品牌蓝 #00B0FF），默认强调色为近白 / 无彩时使用。 -->
+        <activity-alias
+            android:name=".icon.VaporIconDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- 默认蓝的克隆入口：图标与 VaporIconDefault 完全一致，但清单默认停用，
+             所以可以通过状态恢复 DEFAULT（停用）安全地切走，不会杀应用进程。 -->
+        <activity-alias
+            android:name=".icon.VaporIconDefaultClone"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_blue"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_blue"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconTeal"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_teal"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_teal"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconGreen"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_green"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_green"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconYellow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_yellow"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_yellow"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconOrange"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_orange"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_orange"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconRed"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_red"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_red"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconPink"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_pink"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_pink"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.VaporIconPurple"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_purple"
+            android:label="Vapor"
+            android:roundIcon="@mipmap/ic_launcher_purple"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- 悬浮胶囊 / 胶囊里的虚拟屏画面直接调出的「虚拟屏接管」独立界面：只显示接管这一屏。
+             独立 taskAffinity + excludeFromRecents：让它落在自己的临时任务里，而不是并入 Vapor 主任务。
+             否则 NEW_TASK 会把带 MainActivity 的主任务整个拉到前台（背后露出 Agent 界面），
+             退出接管后也回不到调出前的原应用；独立任务只盖在原任务之上，关闭即回到原任务、不进最近任务列表。
+             注意不能用 taskAffinity=""：Android 会把空 affinity 算成 "<uid>:"，同应用里所有空 affinity 的
+             Activity 会撞成同一个任务亲和性——以前 SystemHelperActivity 也写 ""，叫小帮手时系统会把
+             停在后台的接管页整个拉到前台（虚拟屏里的应用被「拉出来」），所以两者必须各用独立非空值。 -->
+        <activity
+            android:name=".home.VirtualTakeoverActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="studio.unl.vapor.takeover"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:theme="@style/Theme.Vapor.Takeover"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- 系统小帮手：处理系统默认助理（android.app.role.ASSISTANT）的 ACTION_ASSIST 唤起，
+             透明地浮在当前应用之上。Google 助理等系统助理也以同样的 intent-filter 接入。
+             独立 taskAffinity（不能为 ""，原因见上）：只落在小帮手自己的临时任务里，
+             唤起时不会匹配/带出虚拟屏接管页等其他任务。 -->
+        <activity
+            android:name=".assistant.SystemHelperActivity"
+            android:exported="true"
+            android:label="@string/system_helper_label"
+            android:theme="@style/Theme.Vapor.SystemHelper"
+            android:launchMode="singleTop"
+            android:taskAffinity="studio.unl.vapor.helper"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- 小帮手无障碍浮层宿主（SystemHelperOverlay）里的 ActivityResult 代理：悬浮窗没有 Activity，
+             Composer 的相册 / 文件 / 拍照 / 麦克风权限 launcher 每次 launch 由它代为
+             startActivityForResult / requestPermissions，拿到结果原路回传后立刻结束自己。
+             自身完全不可见（透明主题、无动画、不进最近任务），任务亲和性独立，不会被别的任务匹配带出。 -->
+        <activity
+            android:name=".assistant.SystemHelperResultProxyActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Vapor.SystemHelper"
+            android:taskAffinity="studio.unl.vapor.helper.result"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density"
+            android:windowSoftInputMode="stateAlwaysHidden" />
+        <!-- FileProvider：对话导出分享（cache/exports）、Linux 沙盒分享与附件拍照的临时输出（cache/camera）。 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/vapor_file_paths" />
+        </provider>
+        <!-- 通话模式：麦克风前台服务，保证切到其他 App 时仍能语音监听并显示底部语音胶囊 -->
+        <service
+            android:name=".call.CallForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <service
+            android:name=".chat.AgentRunService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- 外部 MCP 服务前台保活（仅访问档位非 off 时运行） -->
+        <service
+            android:name=".mcp.McpServerService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- 计划任务：闹钟到点执行任务；开机 / 应用更新 / 系统时间变化后重建全部计划任务的闹钟 -->
+        <receiver
+            android:name=".PlannedTaskReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- 语音唤醒：亮屏空闲时常驻监听唤醒词（只在「权限与能力」普通页打开开关后运行） -->
+        <service
+            android:name=".wake.WakeWordService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- Root 侧热词 hook 入口：由 root（adb shell / Frida / Zygisk）显式广播唤起，与软件唤醒共用拉起逻辑 -->
+        <receiver
+            android:name=".wake.HotwordHookReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.unl.vapor.action.HOTWORD_HOOK" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

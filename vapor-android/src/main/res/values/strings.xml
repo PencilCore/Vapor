@@ -1,0 +1,1 @@
+<resources><string name="vapor_accessibility_label">Vapor 屏幕读取</string><string name="vapor_accessibility_description">允许 Vapor 读取当前屏幕上的文字和控件，并在你批准工具调用时执行点击、滑动、输入文本、全局动作与截屏，用来辅助完成你发起的任务；每次敏感操作都需要你确认。</string></resources>

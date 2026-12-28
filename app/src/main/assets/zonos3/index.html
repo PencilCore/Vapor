@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Vapor ZONOS3-Mini WebGPU</title>
+</head>
+<body>
+<script type="module">
+  import { engine, localFetch } from './web-engine/engine.js';
+
+  const controllers = new Map();
+  let initialized = false;
+
+  function report(id, ok, payload) {
+    try { window.VaporZonos.onResult(id, ok, payload || ''); } catch (_) {}
+  }
+
+  function bytesToBase64(bytes) {
+    let out = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
+    }
+    return btoa(out);
+  }
+
+  engine.onFatal((message) => {
+    try { window.VaporZonos.onFatal(String(message || 'engine fatal')); } catch (_) {}
+  });
+  engine.onEncoderProgress((p) => {
+    try { window.VaporZonos.onProgress(JSON.stringify({ kind: 'encoder', ...p })); } catch (_) {}
+  });
+
+  window.vaporZonos = {
+    async init(modelBase) {
+      if (initialized) {
+        window.VaporZonos.onReady('');
+        return;
+      }
+      try {
+        await engine.init((p) => {
+          try { window.VaporZonos.onProgress(JSON.stringify(p)); } catch (_) {}
+        }, { base: modelBase, cache: false });
+        initialized = true;
+        window.VaporZonos.onReady('');
+      } catch (e) {
+        window.VaporZonos.onInitError(String(e && e.message ? e.message : e));
+      }
+    },
+
+    async synthesize(reqId, text, voiceId, language, optionsJson) {
+      const id = String(reqId);
+      const controller = new AbortController();
+      controllers.set(id, controller);
+      let timedOut = false;
+      // 首段音频看门狗：worker 内部若静默卡死（例如生成异常没回包），最多等 120 秒就明确报错，不再无限转圈。
+      const firstAudioTimer = setTimeout(() => {
+        timedOut = true;
+        try { controller.abort(); } catch (_) {}
+      }, 120000);
+      try {
+        // 调校参数（采样 / 种子 / speaking_rate 条件桶等）由 Kotlin 侧序列化成 JSON 传入；
+        // 基础字段放最后，避免被 options 里的同名字段覆盖。
+        let opts = {};
+        if (optionsJson) {
+          try {
+            const parsed = JSON.parse(optionsJson);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) opts = parsed;
+          } catch (_) {}
+        }
+        // 跟官方 studio 一样用流式 PCM（stream: true + 默认 prefix 前缀解码）：
+        // 第一帧解出来就回传播放，不再等整段合成完再拿 WAV；所有块拼起来与整段解码逐样本一致，句间没有拼接缝。
+        const response = await localFetch('/v2/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify(Object.assign({}, opts, {
+            text,
+            language,
+            speaker_mode: 'embedding',
+            speaker_embedding_id: voiceId,
+            stream: true,
+            format: 'pcm'
+          }))
+        });
+        if (!response.ok) {
+          const detail = await response.text().catch(() => '');
+          let msg = detail;
+          try {
+            const parsed = JSON.parse(detail);
+            if (parsed && parsed.detail) msg = typeof parsed.detail === 'string' ? parsed.detail : JSON.stringify(parsed.detail);
+          } catch (_) {}
+          throw new Error('HTTP ' + response.status + (msg ? ' ' + String(msg).slice(0, 240) : ''));
+        }
+        clearTimeout(firstAudioTimer);
+        const sampleRate = Number(response.headers.get('x-audio-sample-rate')) || 44100;
+        try { window.VaporZonos.onPcmStart(id, sampleRate); } catch (_) {}
+        if (!response.body) throw new Error('empty audio stream');
+        const reader = response.body.getReader();
+        let carry = new Uint8Array(0);
+        let totalSamples = 0;
+        const MAX_SLICE = 32768; // 4 字节对齐：8K 个 float 一块，减少 JS→Kotlin 桥调用次数又保持低延迟
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (!value || !value.length) continue;
+          let bytes = value;
+          if (carry.length) {
+            bytes = new Uint8Array(carry.length + value.length);
+            bytes.set(carry, 0);
+            bytes.set(value, carry.length);
+            carry = new Uint8Array(0);
+          }
+          const usable = bytes.length - (bytes.length % 4);
+          if (usable > 0) {
+            const aligned = new Uint8Array(bytes.buffer, bytes.byteOffset, usable);
+            for (let off = 0; off < usable; off += MAX_SLICE) {
+              const part = aligned.subarray(off, Math.min(off + MAX_SLICE, usable));
+              window.VaporZonos.onPcmChunk(id, bytesToBase64(part));
+              totalSamples += part.length >> 2;
+            }
+          }
+          if (usable < bytes.length) carry = bytes.slice(usable);
+        }
+        if (carry.length) throw new Error('incomplete PCM frame');
+        if (!totalSamples) throw new Error('empty audio response');
+        report(reqId, true, '');
+      } catch (e) {
+        if (timedOut) report(reqId, false, '等待音频超时（120 秒），请重试');
+        else if (e && e.name === 'AbortError') report(reqId, false, '已取消');
+        else report(reqId, false, String(e && e.message ? e.message : e));
+      } finally {
+        clearTimeout(firstAudioTimer);
+        controllers.delete(String(reqId));
+      }
+    },
+
+    cancel(reqId) {
+      const c = controllers.get(String(reqId));
+      if (c) { try { c.abort(); } catch (_) {} }
+    },
+
+    cancelAll() {
+      for (const c of controllers.values()) { try { c.abort(); } catch (_) {} }
+      controllers.clear();
+    }
+  };
+
+  try { window.VaporZonos.onPageReady(''); } catch (_) {}
+</script>
+</body>
+</html>

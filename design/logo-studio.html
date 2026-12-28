@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>标准 6 气泡云生成器 · Vapor Logo 动画工作台</title>
+<style>
+  :root{
+    --blue:#00B0FF;
+    --blue-deep:#0086C9;
+    --blue-ink:#0B6E9E;
+    --ink:#17222E;
+    --ink-2:#4E5B68;
+    --ink-3:#7C8894;
+    --line:#E2E8EF;
+    --line-soft:#EDF1F5;
+    --panel:#FFFFFF;
+    --page:#EEF2F6;
+    --field:#F5F8FB;
+    --radius:18px;
+    --font:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+    --mono:"Cascadia Mono","Consolas","SFMono-Regular",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:var(--font);
+    color:var(--ink);
+    background:
+      radial-gradient(900px 420px at 12% -8%, rgba(0,176,255,.13), transparent 62%),
+      radial-gradient(700px 380px at 96% 8%, rgba(0,176,255,.08), transparent 60%),
+      var(--page);
+    -webkit-font-smoothing:antialiased;
+    padding:18px 24px 20px;
+    overflow:hidden;
+  }
+  body.dragging{user-select:none;cursor:grabbing;}
+
+  .app{max-width:1320px;margin:0 auto;height:100%;display:flex;flex-direction:column;min-height:0;}
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    flex-wrap:wrap;margin-bottom:16px;flex:none;
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0;}
+  .brand-mark{
+    width:44px;height:44px;flex:none;border-radius:10px;background:var(--blue);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(0,140,210,.28);
+  }
+  .brand-mark svg{width:32px;height:32px;display:block;}
+  .brand h1{font-size:20px;font-weight:700;letter-spacing:.2px;line-height:1.25;}
+  .brand p{font-size:12.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.6px;}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .btn{
+    font-family:var(--font);font-size:13.5px;font-weight:600;line-height:1;
+    padding:11px 18px;border-radius:8px;border:1px solid transparent;cursor:pointer;
+    transition:background .16s, border-color .16s, color .16s, transform .12s;
+    white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.primary{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(0,150,225,.28);}
+  .btn.primary:hover{background:#00A0EA;}
+  .btn.ghost{background:#fff;color:var(--ink-2);border-color:var(--line);}
+  .btn.ghost:hover{border-color:#C6D0DA;color:var(--ink);}
+  .btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+
+  .workspace{
+    display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:18px;align-items:stretch;
+    flex:1;min-height:0;
+  }
+
+  .stage-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0;
+    height:100%;overflow:hidden;justify-content:center;
+  }
+  .stage{
+    position:relative;width:min(100%, calc(100vh - 305px));min-width:280px;aspect-ratio:1/1;
+    margin:0 auto;border-radius:16px;overflow:hidden;background:var(--blue);
+    box-shadow:0 14px 34px rgba(0,94,150,.18), inset 0 0 0 1px rgba(255,255,255,.12);
+    touch-action:none;
+  }
+  .stage.can-turn{cursor:grab;}
+  body.dragging .stage, body.dragging .stage *{cursor:grabbing !important;}
+  .logo-layer{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  }
+  #logoSvg{
+    display:block;width:100%;height:100%;pointer-events:none;
+  }
+  #fxSvg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+  #ballHit{pointer-events:auto;cursor:grab;}
+  .orbit-handle{cursor:grab;touch-action:none;}
+  .orbit-handle circle:last-child{transition:fill .15s, stroke .15s, stroke-width .15s;}
+  .orbit-handle:hover circle:last-child{stroke-width:5.5;}
+  .orbit-handle.active circle:last-child{fill:#009BE6;stroke:#FFFFFF;stroke-width:5;}
+
+  .stage-foot{display:flex;flex-direction:column;gap:10px;width:min(100%, calc(100vh - 305px));min-width:280px;margin:0 auto;}
+  .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+  .metric{
+    background:var(--field);border:1px solid #E7EEF4;border-radius:10px;
+    padding:9px 10px 8px;display:flex;flex-direction:column;gap:2px;min-width:0;
+  }
+  .metric span{font-size:11px;color:var(--ink-3);white-space:nowrap;}
+  .metric strong{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2;}
+  .metric strong em{font-style:normal;font-size:11px;font-weight:600;color:var(--ink-3);margin-left:2px;}
+  .hint{
+    display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3);
+    padding-bottom:2px;
+  }
+  .hint .dot{width:5px;height:5px;border-radius:50%;background:var(--blue);flex:none;}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:4px 14px 18px 20px;min-width:0;height:100%;overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#C9D5E0 transparent;
+  }
+  .panel::-webkit-scrollbar{width:8px;}
+  .panel::-webkit-scrollbar-track{background:transparent;}
+  .panel::-webkit-scrollbar-thumb{background:#CFDAE4;border-radius:4px;border:2px solid #FFFFFF;}
+  .panel::-webkit-scrollbar-thumb:hover{background:#B4C3D1;}
+  .sec{padding:13px 0 14px;border-bottom:1px solid var(--line-soft);}
+  .sec:last-child{border-bottom:none;padding-bottom:6px;}
+  .sec-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .sec-bar{width:4px;height:15px;border-radius:1px;background:var(--blue);flex:none;}
+  .sec-head h2{font-size:14.5px;font-weight:700;letter-spacing:.2px;}
+  .sec-tag{margin-left:auto;font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:1.4px;color:#A7B3BF;}
+
+  .switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 2px;}
+  .switch-row .label{font-size:13.5px;color:var(--ink);font-weight:500;}
+  .switch-row .label small{display:block;font-size:11.5px;color:var(--ink-3);font-weight:400;margin-top:2px;line-height:1.45;}
+
+  .switch{position:relative;display:inline-block;width:42px;height:22px;flex:none;cursor:pointer;}
+  .switch input{position:absolute;opacity:0;width:0;height:0;}
+  .switch .track{
+    position:absolute;inset:0;border-radius:5px;background:#CFD8E1;
+    transition:background .18s ease;
+  }
+  .switch .track::after{
+    content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:3px;
+    background:#fff;box-shadow:0 1px 2px rgba(0,45,80,.28);
+    transition:transform .2s cubic-bezier(.2,.85,.25,1);
+  }
+  .switch input:checked + .track{background:var(--blue);}
+  .switch input:checked + .track::after{transform:translateX(20px);}
+  .switch input:focus-visible + .track{outline:2px solid var(--blue-deep);outline-offset:2px;}
+
+  .field{margin-top:10px;transition:opacity .18s;}
+  .field.dim{opacity:.42;pointer-events:none;}
+  .field-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:3px;}
+  .field-head label{font-size:12.5px;color:var(--ink-2);}
+  .field-head b{font-size:12.5px;font-weight:700;color:var(--blue-ink);font-variant-numeric:tabular-nums;font-family:var(--mono);letter-spacing:-.2px;}
+
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;display:block;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:6px;border-radius:3px;
+    background:linear-gradient(to right, var(--blue) 0%, var(--blue) var(--p,50%), #DFE6ED var(--p,50%), #DFE6ED 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:4px;
+    background:#fff;border:3px solid var(--blue);box-shadow:0 1px 3px rgba(0,60,100,.22);
+    transition:transform .12s ease;
+  }
+  input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.12);}
+  input[type="range"]::-moz-range-track{height:6px;border-radius:3px;background:#DFE6ED;}
+  input[type="range"]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue);}
+  input[type="range"]::-moz-range-thumb{
+    width:10px;height:10px;border-radius:3px;background:#fff;border:3px solid var(--blue);
+    box-shadow:0 1px 3px rgba(0,60,100,.22);
+  }
+  input[type="range"]:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:6px;}
+
+  .inner-display{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px;}
+  .inner-display .big{font-size:30px;font-weight:800;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-1px;}
+  .inner-display .big span{font-size:15px;font-weight:700;color:var(--ink-3);margin-left:1px;letter-spacing:0;}
+  .inner-display .sub{font-size:12px;color:var(--ink-3);text-align:right;line-height:1.5;}
+  .inner-note{font-size:11.5px;line-height:1.65;color:var(--ink-3);margin-top:6px;}
+  .inner-note b{color:var(--ink-2);font-weight:600;}
+  .sub-note{font-size:11.5px;line-height:1.65;color:var(--ink-3);margin-top:6px;}
+
+  .ui-select,.text-input{
+    font-family:var(--font);font-size:13px;color:var(--ink);background:var(--field);
+    border:1px solid #DDE6EE;border-radius:8px;padding:9px 10px;outline:none;min-width:0;width:100%;
+  }
+  .ui-select:focus,.text-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,176,255,.14);}
+  .curve-box{margin-top:8px;background:var(--field);border:1px solid #E7EEF4;border-radius:10px;padding:8px 10px 6px;}
+  #curveEditor{display:block;width:100%;height:auto;touch-action:none;user-select:none;}
+  #curveEditor .curve-handle{cursor:grab;}
+  .curve-meta{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--ink-3);margin-top:2px;font-family:var(--mono);}
+  .curve-meta span:first-child{font-family:var(--font);}
+
+  .preset-row{display:flex;gap:8px;margin-top:8px;align-items:stretch;}
+  .preset-row .text-input{flex:1;}
+  .preset-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .mini-btn{
+    font-family:var(--font);font-size:12.5px;font-weight:600;line-height:1;padding:9px 12px;
+    border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+    cursor:pointer;white-space:nowrap;transition:border-color .16s,color .16s,background .16s;
+  }
+  .mini-btn:hover{border-color:#C6D0DA;color:var(--ink);}
+  .mini-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .mini-btn.primary:hover{background:#00A0EA;}
+  .mini-btn.danger:hover{border-color:#F0B6B6;color:#C44747;}
+  .mini-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);
+    background:#17222E;color:#fff;font-size:13px;font-weight:500;
+    padding:10px 18px;border-radius:8px;box-shadow:0 10px 28px rgba(0,30,60,.28);
+    opacity:0;pointer-events:none;transition:opacity .22s, transform .22s;z-index:20;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width: 1040px){
+    .workspace{grid-template-columns:minmax(0,1fr) 348px;}
+  }
+  @media (max-width: 900px){
+    html,body{height:auto;}
+    body{padding:14px 14px 24px;overflow:auto;}
+    .app{height:auto;display:block;}
+    .workspace{grid-template-columns:1fr;height:auto;}
+    .stage-card{height:auto;overflow:visible;justify-content:flex-start;}
+    .stage{width:100%;max-width:560px;}
+    .stage-foot{width:100%;max-width:560px;}
+    .panel{padding:2px 16px 16px;height:auto;overflow:visible;}
+    .brand h1{font-size:18px;}
+    .top-actions{width:100%;justify-content:flex-end;}
+  }
+  @media (max-width: 460px){
+    .metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .btn{padding:10px 14px;font-size:13px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg">
+          <g fill="#fff">
+            <circle cx="368" cy="203" r="90"/><circle cx="445" cy="303" r="90"/>
+            <circle cx="398" cy="420" r="90"/><circle cx="272" cy="437" r="90"/>
+            <circle cx="195" cy="337" r="90"/><circle cx="242" cy="220" r="90"/>
+            <circle cx="320" cy="320" r="58"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h1>标准 6 气泡云生成器</h1>
+        <p>VAPOR LOGO · 动画工作台</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn ghost" id="pauseBtn" aria-pressed="false">暂停动画</button>
+      <button type="button" class="btn ghost" id="resetBtn">重置标准 Logo</button>
+      <button type="button" class="btn primary" id="exportBtn">导出当前 SVG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 预览舞台 -->
+    <section class="stage-card" aria-label="Logo 动画预览">
+      <div class="stage" id="stage">
+        <!-- Logo 层：白色云朵 + 透明眼球镂空（露出舞台背景），眼睛沿倾斜 22° 的 U 型曲线移动模拟旋转 -->
+        <div class="logo-layer" id="logoLayer">
+          <svg id="logoSvg" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vapor 6 气泡云 Logo 动画">
+            <defs>
+              <!-- 遮罩：白色显示云朵，黑色眼球位置镂空成真正透明，露出舞台背景 -->
+              <mask id="eyeHoleMask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+                <rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF"/>
+                <g id="faceGroup" fill="#000000">
+                  <g id="eye1Wrap">
+                    <g transform="matrix(0.912822,-0.302131,0.396293,1.197313,-175.652735,87.267764)">
+                      <path d="M571.026,442.209L571.026,578.589C571.026,593.532 555.113,605.664 535.513,605.664C515.913,605.664 500,593.532 500,578.589L500,442.209C500,427.266 515.913,415.134 535.513,415.134C555.113,415.134 571.026,427.266 571.026,442.209Z"/>
+                    </g>
+                  </g>
+                  <g id="eye2Wrap">
+                    <g transform="matrix(0.813976,-0.269414,0.36174,1.092918,105.430627,53.704886)">
+                      <path d="M571.026,441.583L571.026,579.214C571.026,593.812 555.113,605.664 535.513,605.664C515.913,605.664 500,593.812 500,579.214L500,441.583C500,426.985 515.913,415.134 535.513,415.134C555.113,415.134 571.026,426.985 571.026,441.583Z"/>
+                    </g>
+                  </g>
+                </g>
+              </mask>
+            </defs>
+            <!-- 整个 Logo（云朵 + 镂空眼球）缩放组 -->
+            <g id="logoGroup">
+              <!-- 6 个气泡圆 + 中心补白，整体套用镂空遮罩 -->
+              <g id="cloudGroup" mask="url(#eyeHoleMask)">
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle class="bubble" fill="#FFFFFF"/>
+                <circle id="cloudCore" fill="#FFFFFF"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 前景层：U 型轨道参考线 / 控制点 + 跑道 + 可拖动圆球 -->
+        <svg id="fxSvg" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="ballGrad" cx="34%" cy="30%" r="78%">
+              <stop offset="0%" stop-color="#FFF7CC"/>
+              <stop offset="42%" stop-color="#FFD43B"/>
+              <stop offset="100%" stop-color="#F0A500"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 眼睛中心沿 U 型轨道移动的轨迹（可选显示） -->
+          <path id="orbitGuide" fill="none" stroke="#009BE6" stroke-opacity="0.62" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14" visibility="hidden"/>
+          <g id="orbitUI" visibility="hidden">
+            <line id="orbitChord" stroke="#009BE6" stroke-opacity="0.35" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/>
+            <line id="orbitAxis" stroke="#009BE6" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="4 8" stroke-linecap="round"/>
+            <g id="handleA" class="orbit-handle" data-handle="a" pointer-events="all">
+              <circle r="46" fill="#FFFFFF" fill-opacity="0"/>
+              <circle r="11" fill="#FFFFFF" stroke="#009BE6" stroke-width="4"/>
+            </g>
+            <g id="handleB" class="orbit-handle" data-handle="b" pointer-events="all">
+              <circle r="46" fill="#FFFFFF" fill-opacity="0"/>
+              <circle r="11" fill="#FFFFFF" stroke="#009BE6" stroke-width="4"/>
+            </g>
+            <g id="handleT" class="orbit-handle" data-handle="t" pointer-events="all">
+              <circle r="46" fill="#FFFFFF" fill-opacity="0"/>
+              <circle r="11" fill="#FFFFFF" stroke="#009BE6" stroke-width="4"/>
+            </g>
+          </g>
+
+          <!-- 圆球跑道 -->
+          <line x1="120" y1="951" x2="880" y2="951" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 13"/>
+
+          <!-- 可拖动圆球 -->
+          <g id="ballGroup" transform="translate(500 908)">
+            <ellipse cx="0" cy="38" rx="27" ry="6" fill="#003A5C" opacity="0.18"/>
+            <g id="sphereGroup">
+              <circle r="34" fill="url(#ballGrad)"/>
+              <circle cx="-14" cy="8" r="4" fill="#E89600" opacity="0.5"/>
+              <circle cx="14" cy="-8" r="3.3" fill="#E89600" opacity="0.42"/>
+              <path d="M -18 16 Q 0 27 18 16" fill="none" stroke="#E89600" stroke-width="4" stroke-linecap="round" opacity="0.38"/>
+            </g>
+            <ellipse cx="-11" cy="-14" rx="10" ry="6.5" fill="#FFFFFF" opacity="0.86" transform="rotate(-28 -11 -14)"/>
+            <circle id="ballHit" r="58" fill="transparent"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="stage-foot">
+        <div class="metrics" aria-live="polite">
+          <div class="metric"><span>外半径 R</span><strong><span id="mR">386</span><em>px</em></strong></div>
+          <div class="metric"><span>内半径 k·R</span><strong><span id="mInner">309</span><em>px</em></strong></div>
+          <div class="metric"><span>气泡半径 r</span><strong><span id="mRr">160</span><em>px</em></strong></div>
+          <div class="metric"><span>气泡圆心距 d</span><strong><span id="mD">226</span><em>px</em></strong></div>
+        </div>
+        <div class="hint"><span class="dot"></span><span id="hintText">拖动圆球让眼睛左右跟随；左右拖动云朵可手动旋转云朵。</span></div>
+      </div>
+    </section>
+
+    <!-- 控制面板 -->
+    <aside class="panel" aria-label="Logo 参数控制">
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>云朵自转</h2><span class="sec-tag">CLOUD SPIN</span></div>
+        <div class="switch-row">
+          <span class="label">云朵自转<small>白色六瓣云朵绕中心持续旋转，透明眼球保持竖直不扭曲</small></span>
+          <label class="switch"><input type="checkbox" id="cloudSpin" checked aria-label="云朵自转"><span class="track"></span></label>
+        </div>
+        <div class="field" id="cloudSpinField">
+          <div class="field-head"><label for="cloudSpinPeriod">自转周期</label><b id="cloudSpinPeriodVal">12.0 s · 5.0 BPM</b></div>
+          <input type="range" id="cloudSpinPeriod" min="0.4" max="60" step="0.1" value="12">
+        </div>
+        <div class="field" id="cloudSpinBpmField">
+          <div class="field-head"><label for="cloudSpinBpm">转速（BPM）</label><b id="cloudSpinBpmVal">5.0 BPM</b></div>
+          <input type="range" id="cloudSpinBpm" min="1" max="150" step="0.1" value="5" aria-label="云朵自转转速 BPM">
+        </div>
+        <div class="field" id="cloudSpinDirField">
+          <div class="field-head"><label for="cloudSpinDir">自转方向</label><b id="cloudSpinDirVal">顺时针</b></div>
+          <select class="ui-select" id="cloudSpinDir" aria-label="云朵自转方向">
+            <option value="1">顺时针</option>
+            <option value="-1">逆时针</option>
+          </select>
+        </div>
+        <p class="inner-note">云朵轮廓会真正旋转；内半径、云朵收缩与眼球位置仍按各自设置独立变化。</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>眼睛 U 型旋转</h2><span class="sec-tag">EYES ORBIT</span></div>
+        <div class="switch-row">
+          <span class="label"><span id="rotSwitchLabel">眼睛自动模拟旋转</span><small id="rotSwitchSub">眼睛沿反向倾斜 22° 的 U 型轨迹在云内往返（向左时抬向左上）</small></span>
+          <label class="switch"><input type="checkbox" id="rotAuto" checked aria-label="眼睛自动模拟旋转"><span class="track"></span></label>
+        </div>
+        <div class="field" id="rotSpeedField">
+          <div class="field-head"><label for="rotSpeed">旋转周期</label><b id="rotSpeedVal">3.6 s</b></div>
+          <input type="range" id="rotSpeed" min="0.3" max="30" step="0.1" value="3.6">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="rotAngle">旋转幅度</label><b id="rotAngleVal">100%</b></div>
+          <input type="range" id="rotAngle" min="0" max="200" step="1" value="100">
+        </div>
+        <div class="switch-row" style="margin-top:8px;">
+          <span class="label">显示 U 型轨道<small>打开后可拖动画布上的 3 个蓝边圆点：端点调幅度、中点调弯曲、轴顶圆点调倾角</small></span>
+          <label class="switch"><input type="checkbox" id="showPath" aria-label="显示 U 型轨道"><span class="track"></span></label>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="orbitTilt">轨道倾角（反向）</label><b id="orbitTiltVal">22°</b></div>
+          <input type="range" id="orbitTilt" min="0" max="90" step="1" value="22">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="orbitBend">轨道弯曲</label><b id="orbitBendVal">48</b></div>
+          <input type="range" id="orbitBend" min="0" max="150" step="1" value="48">
+        </div>
+        <p class="inner-note">沿一条<b>反向倾斜 22° 的 U 型曲线</b>在平面内移动来模拟绕轴旋转（向左时抬向左上），全程约束在云朵轮廓以内；幅度超出当前云内安全范围时会自动收束，轨迹与云朵均可随时调整。</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>眼睛跟随</h2><span class="sec-tag">EYES</span></div>
+        <div class="switch-row">
+          <span class="label">圆球自动往返<small>也可直接按住圆球左右拖动</small></span>
+          <label class="switch"><input type="checkbox" id="ballAuto" checked aria-label="圆球自动往返"><span class="track"></span></label>
+        </div>
+        <div class="field" id="periodField">
+          <div class="field-head"><label for="ballPeriod">往返周期</label><b id="ballPeriodVal">3.6 s</b></div>
+          <input type="range" id="ballPeriod" min="0.3" max="30" step="0.1" value="3.6">
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="eyeGain">跟随幅度</label><b id="eyeGainVal">100%</b></div>
+          <input type="range" id="eyeGain" min="0" max="200" step="5" value="100">
+        </div>
+
+        <div class="switch-row" style="margin-top:10px;">
+          <span class="label">眼球收缩<small>独立于云朵呼吸，只缩放眼球本身；眼球为透明镂空</small></span>
+          <label class="switch"><input type="checkbox" id="eyeShrink" checked aria-label="眼球收缩"><span class="track"></span></label>
+        </div>
+        <div class="field" id="eyeShrinkAmpField">
+          <div class="field-head"><label for="eyeShrinkAmp">眼球收缩幅度</label><b id="eyeShrinkAmpVal">10%</b></div>
+          <input type="range" id="eyeShrinkAmp" min="0" max="90" step="1" value="10">
+        </div>
+        <div class="field" id="eyeShrinkRateField">
+          <div class="field-head"><label for="eyeShrinkRate">眼球收缩节奏</label><b id="eyeShrinkRateVal">14 次/分</b></div>
+          <input type="range" id="eyeShrinkRate" min="1" max="300" step="1" value="14">
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>云朵收缩</h2><span class="sec-tag">SHRINK</span></div>
+        <div class="field" style="margin-top:2px;">
+          <div class="field-head"><label for="scale">云朵大小</label><b id="scaleVal">100%</b></div>
+          <input type="range" id="scale" min="20" max="125" step="1" value="100">
+        </div>
+        <div class="switch-row" style="margin-top:8px;">
+          <span class="label">呼吸收缩<small>周期性放大收回，像在呼吸</small></span>
+          <label class="switch"><input type="checkbox" id="breathe" checked aria-label="呼吸收缩"><span class="track"></span></label>
+        </div>
+        <div class="field" id="ampField">
+          <div class="field-head"><label for="breatheAmp">收缩幅度</label><b id="breatheAmpVal">10%</b></div>
+          <input type="range" id="breatheAmp" min="0" max="90" step="1" value="10">
+        </div>
+        <div class="field" id="rateField">
+          <div class="field-head"><label for="breatheRate">呼吸节奏</label><b id="breatheRateVal">14 次/分</b></div>
+          <input type="range" id="breatheRate" min="1" max="300" step="1" value="14">
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>内半径</h2><span class="sec-tag">INNER RADIUS</span></div>
+        <div class="inner-display">
+          <div class="big"><span id="innerVal">80</span><span>%</span></div>
+          <div class="sub">内凹处到圆心的距离<br>÷ 外半径 R</div>
+        </div>
+        <input type="range" id="inner" min="0" max="100" step="1" value="80" aria-label="内半径基准百分比">
+        <div class="switch-row" style="margin-top:10px;">
+          <span class="label">内半径动画<small>围绕基准值上下脉动，只改气泡内半径，不影响眼球大小</small></span>
+          <label class="switch"><input type="checkbox" id="innerAnim" aria-label="内半径动画"><span class="track"></span></label>
+        </div>
+        <div class="field" id="innerAmpField">
+          <div class="field-head"><label for="innerAmp">动画幅度</label><b id="innerAmpVal">±8%</b></div>
+          <input type="range" id="innerAmp" min="0" max="100" step="1" value="8">
+        </div>
+        <div class="field" id="innerRateField">
+          <div class="field-head"><label for="innerRate">动画节奏</label><b id="innerRateVal">10 次/分</b></div>
+          <input type="range" id="innerRate" min="1" max="240" step="1" value="10">
+        </div>
+        <p class="inner-note">当前动画内半径：<b id="innerEff">80%</b>。默认 <b>80%</b> 即标准 Logo；<b>100%</b> 时六个气泡合为正圆，<b>0%</b> 时气泡完全展开成六瓣花（眼球不会随内半径改变大小，轨道会自动收拢以留在云内）。</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>全局动画曲线</h2><span class="sec-tag">EASING</span></div>
+        <select class="ui-select" id="easeSelect" aria-label="动画曲线预设">
+          <option value="smooth">平滑缓入缓出</option>
+          <option value="linear">线性</option>
+          <option value="easeInOut">标准缓入缓出</option>
+          <option value="easeOut">快启慢停</option>
+          <option value="easeIn">慢启快停</option>
+          <option value="custom">自定义（拖拽控制点）</option>
+        </select>
+        <div class="curve-box">
+          <svg id="curveEditor" viewBox="-12 -12 124 124" xmlns="http://www.w3.org/2000/svg" aria-label="拖拽调整三次贝塞尔动画曲线">
+            <rect x="0" y="0" width="100" height="100" rx="4" fill="#FFFFFF" stroke="#E2E8EF" stroke-width="1.2"/>
+            <line x1="0" y1="50" x2="100" y2="50" stroke="#EDF1F5" stroke-width="1"/>
+            <line x1="50" y1="0" x2="50" y2="100" stroke="#EDF1F5" stroke-width="1"/>
+            <line x1="0" y1="100" x2="100" y2="0" stroke="#DCE5ED" stroke-width="1" stroke-dasharray="3 4"/>
+            <line id="curveLine1" x1="0" y1="100" x2="37" y2="100" stroke="#8FB5CC" stroke-width="2"/>
+            <line id="curveLine2" x1="100" y1="0" x2="63" y2="0" stroke="#8FB5CC" stroke-width="2"/>
+            <path id="curveLine" fill="none" stroke="#00B0FF" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="0" cy="100" r="4.5" fill="#0B6E9E"/>
+            <circle cx="100" cy="0" r="4.5" fill="#0B6E9E"/>
+            <circle id="curveH1" class="curve-handle" cx="37" cy="100" r="9" fill="#FFFFFF" stroke="#00B0FF" stroke-width="4"/>
+            <circle id="curveH2" class="curve-handle" cx="63" cy="0" r="9" fill="#FFFFFF" stroke="#00B0FF" stroke-width="4"/>
+          </svg>
+          <div class="curve-meta"><span id="curveDesc">平滑缓入缓出</span><span id="curveVals">(0.37, 0.00, 0.63, 1.00)</span></div>
+        </div>
+        <p class="inner-note">统一作用于旋转、圆球往返、云朵呼吸、眼球收缩与内半径动画；拖动两个圆点或用上方下拉选择。</p>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><span class="sec-bar"></span><h2>动画预设</h2><span class="sec-tag">PRESETS</span></div>
+        <select class="ui-select" id="presetSelect" aria-label="选择动画预设"></select>
+        <div class="preset-row">
+          <input type="text" class="text-input" id="presetName" placeholder="预设名称" aria-label="预设名称">
+          <button type="button" class="mini-btn primary" id="presetSave" style="flex:none;">保存为新预设</button>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="mini-btn" id="presetUpdate">更新当前预设</button>
+          <button type="button" class="mini-btn danger" id="presetDelete">删除预设</button>
+        </div>
+        <p class="inner-note">选择预设会载入整套参数（含全局动画曲线与 U 型轨道）；修改后可点「更新当前预设」。所有参数与预设自动保存在本机，<b>刷新不会重置</b>。</p>
+      </section>
+
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status">已导出当前帧 SVG</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== 常量与原始 logo.svg 的眼睛数据 ===== */
+  const CX = 500;
+  const CY = 503.3;
+  const R  = 386;
+  const A  = 350;
+  const BALL_Y = 908;
+  const SQRT3 = Math.sqrt(3);
+  const TAU = Math.PI * 2;
+  const EYE1_D = "M571.026,442.209L571.026,578.589C571.026,593.532 555.113,605.664 535.513,605.664C515.913,605.664 500,593.532 500,578.589L500,442.209C500,427.266 515.913,415.134 535.513,415.134C555.113,415.134 571.026,427.266 571.026,442.209Z";
+  const EYE2_D = "M571.026,441.583L571.026,579.214C571.026,593.812 555.113,605.664 535.513,605.664C515.913,605.664 500,593.812 500,579.214L500,441.583C500,426.985 515.913,415.134 535.513,415.134C555.113,415.134 571.026,426.985 571.026,441.583Z";
+  const EYE1_M = "matrix(0.912822,-0.302131,0.396293,1.197313,-175.652735,87.267764)";
+  const EYE2_M = "matrix(0.813976,-0.269414,0.36174,1.092918,105.430627,53.704886)";
+  const EYE1_C = [515.44, 536.58];
+  const EYE2_C = [725.96, 467.26];
+  const FACE_CX = (EYE1_C[0] + EYE2_C[0]) / 2;
+  const FACE_CY = (EYE1_C[1] + EYE2_C[1]) / 2;
+
+  /* ===== U 型轨道（默认逆时针倾斜 22°） ===== */
+  const ORBIT_A = 114;
+  const EYE_SWAP = 0.05;            // 原 Logo 左右眼本身只有约 10% 的细微大小差；这里用 ±5% 的轻微对称互换
+  const ORBIT_MIN_K = 0.00, ORBIT_MAX_K = 1.00;
+  const DEFAULT_ANGLE = 22.18;
+
+  const DEFAULTS = {
+    cloudSpin: true, cloudSpinPeriod: 12, cloudSpinDir: 1,
+    rotAuto: true, rotPeriod: 3.6, rotAmp: 1.0,
+    orbitTilt: 22, orbitBend: 48,
+    ballAuto: true, ballPeriod: 3.6, eyeGain: 1,
+    eyeShrink: true, eyeShrinkAmp: 0.10, eyeShrinkRate: 14,
+    scale: 1, breathe: true, breatheAmp: 0.10, breatheRate: 14,
+    innerRatio: 0.80, innerAnim: false, innerAmp: 0.08, innerRate: 10,
+    showPath: false,
+    ease: [0.37, 0, 0.63, 1]
+  };
+  const STORE_KEY = "vapor-logo-studio:v6";
+
+  const EASE_PRESETS = [
+    { id: "smooth",    name: "平滑缓入缓出", v: [0.37, 0.00, 0.63, 1.00] },
+    { id: "linear",    name: "线性",        v: [0.00, 0.00, 1.00, 1.00] },
+    { id: "easeInOut", name: "标准缓入缓出", v: [0.42, 0.00, 0.58, 1.00] },
+    { id: "easeOut",   name: "快启慢停",    v: [0.16, 1.00, 0.30, 1.00] },
+    { id: "easeIn",    name: "慢启快停",    v: [0.70, 0.00, 0.84, 0.00] },
+    { id: "custom",    name: "自定义",      v: null }
+  ];
+
+  /* ===== 状态 ===== */
+  const state = Object.assign({}, DEFAULTS);
+  state.ease = DEFAULTS.ease.slice();
+  let presets = [];
+  let selectedPresetId = null;
+
+  let rotDeg = DEFAULT_ANGLE;
+  let cloudSpinPhase = 0;
+  let phaseRot = 0;
+  let rotProgress = 0;
+  let rotDir = 1;
+  let phaseBall = 0, ballX = CX, ballDir = 1;
+  let phaseBreath = 0;
+  let phaseEye = 0;
+  let phaseInner = 0;
+  let look = 0, lookVel = 0;
+  let dragKind = null;
+  let handleName = null;
+  let activeHandleEl = null;
+  let paused = false;
+  let handleStart = null;
+  let frozenEye = null;
+  let dragging = false;
+  let cloudDragging = false;
+  let cloudStartX = 0, cloudStartS = 0, cloudSpinStart = 0, cloudMoved = false, cloudDir = 0;
+  let curveDrag = 0;
+  let saveTimer = null;
+  let lastT = performance.now();
+
+  /* ===== DOM ===== */
+  const $ = id => document.getElementById(id);
+  const stage = $("stage");
+  const svg = $("logoSvg");
+  const fxSvg = $("fxSvg");
+  const logoGroup = $("logoGroup");
+  const cloudGroup = $("cloudGroup");
+  const cloudCore = $("cloudCore");
+  const eye1Wrap = $("eye1Wrap");
+  const eye2Wrap = $("eye2Wrap");
+  const ballGroup = $("ballGroup");
+  const sphereGroup = $("sphereGroup");
+  const ballHit = $("ballHit");
+  const orbitGuide = $("orbitGuide");
+  const bubbles = Array.from(cloudGroup.querySelectorAll(".bubble"));
+
+  /* ===== 眼球轮廓采样点（用于实时校验不越出云朵） ===== */
+  function sampleEyePoints(d, matrixStr, n){
+    const m = matrixStr.match(/-?\d*\.?\d+/g).map(Number);
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d);
+    p.setAttribute("visibility", "hidden");
+    svg.appendChild(p);
+    const len = p.getTotalLength();
+    const pts = [];
+    for (let i = 0; i < n; i++){
+      const q = p.getPointAtLength(len * i / n);
+      pts.push({ x: m[0] * q.x + m[2] * q.y + m[4], y: m[1] * q.x + m[3] * q.y + m[5] });
+    }
+    p.remove();
+    return pts;
+  }
+  const EYE_POINTS = [
+    sampleEyePoints(EYE1_D, EYE1_M, 48),
+    sampleEyePoints(EYE2_D, EYE2_M, 48)
+  ];
+  // 轨道上限估算用更稀疏的轮廓采样，避免内半径动画 / 拖动轨道时逐帧计算卡顿；逐帧安全兜底仍用 48 点精确检查
+  const CAP_POINTS = [
+    sampleEyePoints(EYE1_D, EYE1_M, 16),
+    sampleEyePoints(EYE2_D, EYE2_M, 16)
+  ];
+
+  const el = {
+    rotSwitchLabel: $("rotSwitchLabel"), rotSwitchSub: $("rotSwitchSub"), hintText: $("hintText"),
+    cloudSpin: $("cloudSpin"), cloudSpinField: $("cloudSpinField"), cloudSpinPeriod: $("cloudSpinPeriod"),
+    cloudSpinPeriodVal: $("cloudSpinPeriodVal"), cloudSpinBpmField: $("cloudSpinBpmField"),
+    cloudSpinBpm: $("cloudSpinBpm"), cloudSpinBpmVal: $("cloudSpinBpmVal"), cloudSpinDirField: $("cloudSpinDirField"),
+    cloudSpinDir: $("cloudSpinDir"), cloudSpinDirVal: $("cloudSpinDirVal"),
+    rotAuto: $("rotAuto"), rotSpeed: $("rotSpeed"), rotSpeedVal: $("rotSpeedVal"), rotSpeedField: $("rotSpeedField"),
+    rotAngle: $("rotAngle"), rotAngleVal: $("rotAngleVal"),
+    showPath: $("showPath"), orbitTilt: $("orbitTilt"), orbitTiltVal: $("orbitTiltVal"),
+    orbitBend: $("orbitBend"), orbitBendVal: $("orbitBendVal"),
+    ballAuto: $("ballAuto"), ballPeriod: $("ballPeriod"), ballPeriodVal: $("ballPeriodVal"), periodField: $("periodField"),
+    eyeGain: $("eyeGain"), eyeGainVal: $("eyeGainVal"),
+    eyeShrink: $("eyeShrink"), eyeShrinkAmp: $("eyeShrinkAmp"), eyeShrinkAmpVal: $("eyeShrinkAmpVal"), eyeShrinkAmpField: $("eyeShrinkAmpField"),
+    eyeShrinkRate: $("eyeShrinkRate"), eyeShrinkRateVal: $("eyeShrinkRateVal"), eyeShrinkRateField: $("eyeShrinkRateField"),
+    scale: $("scale"), scaleVal: $("scaleVal"),
+    breathe: $("breathe"), breatheAmp: $("breatheAmp"), breatheAmpVal: $("breatheAmpVal"), ampField: $("ampField"),
+    breatheRate: $("breatheRate"), breatheRateVal: $("breatheRateVal"), rateField: $("rateField"),
+    inner: $("inner"), innerVal: $("innerVal"), innerEff: $("innerEff"),
+    innerAnim: $("innerAnim"), innerAmp: $("innerAmp"), innerAmpVal: $("innerAmpVal"), innerAmpField: $("innerAmpField"),
+    innerRate: $("innerRate"), innerRateVal: $("innerRateVal"), innerRateField: $("innerRateField"),
+    easeSelect: $("easeSelect"), curveEditor: $("curveEditor"), curveLine: $("curveLine"),
+    curveLine1: $("curveLine1"), curveLine2: $("curveLine2"), curveH1: $("curveH1"), curveH2: $("curveH2"),
+    curveDesc: $("curveDesc"), curveVals: $("curveVals"),
+    presetSelect: $("presetSelect"), presetName: $("presetName"),
+    presetSave: $("presetSave"), presetUpdate: $("presetUpdate"), presetDelete: $("presetDelete"),
+    mR: $("mR"), mInner: $("mInner"), mRr: $("mRr"), mD: $("mD"),
+    orbitUI: $("orbitUI"), orbitChord: $("orbitChord"), orbitAxis: $("orbitAxis"),
+    handleA: $("handleA"), handleB: $("handleB"), handleT: $("handleT"),
+    pauseBtn: $("pauseBtn")
+  };
+
+  /* ===== 工具函数 ===== */
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const rad = d => d * Math.PI / 180;
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const num = (v, d) => { const n = Number(v); return isFinite(n) ? n : d; };
+  const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1);
+
+  function geom(k){
+    k = clamp(k, 0, 1);
+    const d = R * (1 - k * k) / (2 - SQRT3 * k);
+    const r = R - d;
+    const innerCross = d * Math.cos(Math.PI / 6) - Math.sqrt(Math.max(r * r - d * d / 4, 0));
+    const core = innerCross > 0 ? innerCross + 2 : 0;
+    return { d: d, r: r, inner: k * R, core: core };
+  }
+
+  /* ===== 全局动画曲线：在 [0,1] 上的三次贝塞尔缓动 ===== */
+  function bezCoord(t, a, b){
+    const mt = 1 - t;
+    return 3 * mt * mt * t * a + 3 * mt * t * t * b + t * t * t;
+  }
+  function ease(x){
+    x = clamp(x, 0, 1);
+    const e = state.ease;
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 20; i++){
+      t = (lo + hi) / 2;
+      if (bezCoord(t, e[0], e[2]) < x) lo = t; else hi = t;
+    }
+    return clamp(bezCoord(t, e[1], e[3]), 0, 1);
+  }
+  function wave(phase){
+    let u = phase / TAU;
+    u -= Math.floor(u);
+    return u < 0.5 ? ease(u * 2) : ease(2 * (1 - u));
+  }
+  function phaseForWave(val, dir){
+    val = clamp(val, 0, 1);
+    let lo = 0, hi = 0.5;
+    for (let i = 0; i < 24; i++){
+      const mid = (lo + hi) / 2;
+      if (ease(mid * 2) < val) lo = mid; else hi = mid;
+    }
+    const u = (lo + hi) / 2;
+    return (dir >= 0 ? u : 1 - u) * TAU;
+  }
+  function phaseFraction(phase){
+    let u = phase / TAU;
+    u -= Math.floor(u);
+    return u;
+  }
+
+  /* ===== U 型轨道几何 ===== */
+  function orbitAxes(){
+    // 反向 22° 倾斜：向左移动时抬向左上（而不是左下），仍保持 U 型弧度
+    const th = rad(state.orbitTilt);
+    return { vx: Math.cos(th), vy: Math.sin(th), ux: -Math.sin(th), uy: Math.cos(th) };
+  }
+  /* 根据当前内半径 / 倾角 / 弯曲，实时计算 U 型轨道最大安全幅度：
+     对整条轨道取样（含眼睛圆周采样点与跟随极限），保证任何一帧都不越出云朵。
+     返回倍数 g：实际轨道 a = ORBIT_A * g，b = orbitBend * g。 */
+  const orbitCapCache = new Map();
+  function orbitMaxScale(k, tilt, bend){
+    const kKey = Math.round(clamp(k, 0, 1) * 100);
+    const tiltKey = Math.round(clamp(tilt, 0, 90));
+    const bendKey = Math.round(clamp(bend, 0, 200));
+    const key = kKey + "|" + tiltKey + "|" + bendKey;
+    if (orbitCapCache.has(key)) return orbitCapCache.get(key);
+    const kk = kKey / 100;
+    const g0 = geom(kk);
+    const circles = [];
+    if (g0.core > 0) circles.push([CX, CY, g0.core]);
+    for (let i = 0; i < 6; i++){
+      const a = rad(-90 + DEFAULT_ANGLE + i * 60);
+      circles.push([CX + g0.d * Math.cos(a), CY + g0.d * Math.sin(a), g0.r]);
+    }
+    const th = rad(tiltKey);
+    const vx = Math.cos(th), vy = Math.sin(th), ux = -Math.sin(th), uy = Math.cos(th);
+    const sVals = [];
+    for (let i = 0; i <= 10; i++) sVals.push(i / 10);
+    const looks = [0];
+    const margin = 0.2;
+    function fits(g){
+      const a = ORBIT_A * g, b = bendKey * g;
+      for (let si = 0; si < sVals.length; si++){
+        const s = sVals[si];
+        const lateral = a * (Math.cos(Math.PI * s) - 1);
+        const drop = b * Math.sin(Math.PI * s);
+        const osx = lateral * vx + drop * ux;
+        const osy = lateral * vy + drop * uy;
+        const scales = [1 - EYE_SWAP * s, 1 + EYE_SWAP * s];
+        for (let li = 0; li < looks.length; li++){
+          const lk = looks[li];
+          for (let e = 0; e < 2; e++){
+            const c = e === 0 ? EYE1_C : EYE2_C;
+            const dx = osx + lk * (e === 0 ? 24 : 18);
+            const dy = osy;
+            const sc = scales[e];
+            const pts = CAP_POINTS[e];
+            for (let pi = 0; pi < pts.length; pi++){
+              const ex = c[0] + (pts[pi].x - c[0]) * sc + dx;
+              const ey = c[1] + (pts[pi].y - c[1]) * sc + dy;
+              let inside = false;
+              for (let ci = 0; ci < circles.length; ci++){
+                const cc = circles[ci];
+                const ddx = ex - cc[0], ddy = ey - cc[1];
+                if (ddx * ddx + ddy * ddy <= (cc[2] - margin) * (cc[2] - margin)){ inside = true; break; }
+              }
+              if (!inside) return false;
+            }
+          }
+        }
+      }
+      return true;
+    }
+    let res = 0;
+    if (fits(0)){
+      let lo = 0, hi = 2.5;
+      if (fits(hi)) res = hi;
+      else {
+        for (let i = 0; i < 8; i++){
+          const mid = (lo + hi) / 2;
+          if (fits(mid)) lo = mid; else hi = mid;
+        }
+        res = lo;
+      }
+    }
+    if (orbitCapCache.size > 1200) orbitCapCache.clear();
+    orbitCapCache.set(key, res);
+    return res;
+  }
+  function orbitSize(k){
+    const cap = orbitMaxScale(k, state.orbitTilt, state.orbitBend);
+    const g = Math.min(state.rotAmp, cap);
+    return { a: ORBIT_A * g, b: state.orbitBend * g, g: g, cap: cap };
+  }
+  function orbitOffset(k, s){
+    const size = orbitSize(k);
+    const ax = orbitAxes();
+    const cs = Math.cos(Math.PI * s), sn = Math.sin(Math.PI * s);
+    const lateral = size.a * (cs - 1);
+    const drop = size.b * sn;
+    return { x: lateral * ax.vx + drop * ax.ux, y: lateral * ax.vy + drop * ax.uy };
+  }
+  /* 逐帧安全兜底：若当前帧眼球轮廓会碰到云朵外沿，就把这一帧的轨道偏移按比例收回，
+     保证任何参数组合下都不会越出云朵（导出当前帧时同样使用）。 */
+  function eyeInCloud(k, osx, osy, pair, margin, lookOverride){
+    const g0 = geom(k);
+    const lk = lookOverride === undefined ? look : lookOverride;
+    const circles = [];
+    if (g0.core > 0) circles.push([CX, CY, g0.core]);
+    for (let i = 0; i < 6; i++){
+      const a = rad(-90 + rotDeg + i * 60);
+      circles.push([CX + g0.d * Math.cos(a), CY + g0.d * Math.sin(a), g0.r]);
+    }
+    for (let e = 0; e < 2; e++){
+      const c = e === 0 ? EYE1_C : EYE2_C;
+      const sc = e === 0 ? pair.left : pair.right;
+      const dx = osx + lk * (e === 0 ? 24 : 18);
+      const dy = osy;
+      const pts = EYE_POINTS[e];
+      for (let pi = 0; pi < pts.length; pi++){
+        const ex = c[0] + (pts[pi].x - c[0]) * sc + dx;
+        const ey = c[1] + (pts[pi].y - c[1]) * sc + dy;
+        let inside = false;
+        for (let ci = 0; ci < circles.length; ci++){
+          const cc = circles[ci];
+          const rr = Math.max(cc[2] - margin, 0);
+          const ddx = ex - cc[0], ddy = ey - cc[1];
+          if (ddx * ddx + ddy * ddy <= rr * rr){ inside = true; break; }
+        }
+        if (!inside) return false;
+      }
+    }
+    return true;
+  }
+  function safeEyeOffset(k, pair){
+    const raw = orbitOffset(k, rotProgress);
+    let ox = raw.x, oy = raw.y;
+    if (!eyeInCloud(k, ox, oy, pair, 0.6)){
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 10; i++){
+        const mid = (lo + hi) / 2;
+        if (eyeInCloud(k, raw.x * mid, raw.y * mid, pair, 0.6)) lo = mid; else hi = mid;
+      }
+      ox = raw.x * lo; oy = raw.y * lo;
+    }
+    // 云朵自转 + 低内半径时，云瓣缺口可能扫过眼球；先按需收小跟随位移
+    let lk = look;
+    if (!eyeInCloud(k, ox, oy, pair, 0.6, lk)){
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 10; i++){
+        const mid = (lo + hi) / 2;
+        if (eyeInCloud(k, ox, oy, pair, 0.6, look * mid)) lo = mid; else hi = mid;
+      }
+      lk = look * lo;
+    }
+    // 低内半径 + 云朵自转时，云瓣缺口可能扫过眼球：眼球由云朵 mask 镂空，缺口处自然被云轮廓裁切，不会画到云外
+    return { x: ox, y: oy, look: lk, left: pair.left, right: pair.right };
+  }
+
+  /* ===== 当前动画量 ===== */
+  function currentK(){
+    if (!state.innerAnim) return state.innerRatio;
+    const dev = state.innerAmp * (2 * wave(phaseInner) - 1);
+    return clamp(state.innerRatio + dev, ORBIT_MIN_K, ORBIT_MAX_K);
+  }
+  function breathFactor(){
+    return state.breathe ? wave(phaseBreath) : 0;
+  }
+  function currentScale(){
+    return state.scale * (1 - state.breatheAmp * breathFactor());
+  }
+  function currentEyeScale(){
+    return state.eyeShrink ? 1 - state.eyeShrinkAmp * wave(phaseEye) : 1;
+  }
+  // 左右眼球大小随旋转进度互换：s=0 保持标准 Logo 原大小；s=1 时左眼略小、右眼略大（±6%）
+  // 仅对每只眼球做等比缩放，不旋转、不拉伸，保证形状不扭曲；已校验任意内半径下都不会越出云朵
+  function eyeSizePair(){
+    const es = currentEyeScale();
+    const s = clamp(rotProgress, 0, 1);
+    return { left: es * (1 - EYE_SWAP * s), right: es * (1 + EYE_SWAP * s) };
+  }
+  function eyeTransform(cx, cy, dx, dy, es){
+    return "translate(" + dx.toFixed(2) + " " + dy.toFixed(2) + ") translate(" + cx + " " + cy +
+           ") scale(" + es.toFixed(4) + ") translate(" + (-cx) + " " + (-cy) + ")";
+  }
+
+  /* ===== 滑块轨道填充 ===== */
+  function paintRange(input){
+    const min = parseFloat(input.min), max = parseFloat(input.max), v = parseFloat(input.value);
+    const p = ((v - min) / (max - min)) * 100;
+    input.style.setProperty("--p", p.toFixed(1) + "%");
+  }
+  function bindRange(input, onInput){
+    input.addEventListener("input", function(){
+      paintRange(input);
+      if (onInput) onInput(parseFloat(input.value));
+      saveStore();
+    });
+  }
+
+  /* ===== 本地存储 ===== */
+  function makeBuiltinPresets(){
+    const cfgOf = over => { const c = clone(DEFAULTS); Object.assign(c, over); delete c.showPath; return c; };
+    return [
+      { id: "std", name: "标准 Logo", cfg: cfgOf({}) },
+      { id: "soft", name: "轻柔呼吸", cfg: cfgOf({ rotPeriod: 5.2, rotAmp: 0.8, orbitBend: 40, ballPeriod: 5.2, breatheAmp: 0.16, breatheRate: 10, eyeShrinkAmp: 0.18, eyeShrinkRate: 10, innerAnim: true, innerAmp: 0.06, innerRate: 8, ease: [0.37, 0, 0.63, 1] }) },
+      { id: "lively", name: "灵动翻面", cfg: cfgOf({ rotPeriod: 2.4, rotAmp: 1, orbitTilt: 26, orbitBend: 56, ballPeriod: 2.4, breatheAmp: 0.08, breatheRate: 20, eyeShrinkAmp: 0.12, eyeShrinkRate: 20, ease: [0.25, 0.8, 0.3, 1] }) },
+      { id: "bubble", name: "气泡呼吸", cfg: cfgOf({ rotAuto: true, rotPeriod: 4.2, rotAmp: 0.6, breathe: true, breatheAmp: 0.05, breatheRate: 12, eyeShrinkAmp: 0.08, eyeShrinkRate: 12, innerAnim: true, innerAmp: 0.12, innerRate: 12, ease: [0.37, 0, 0.63, 1] }) }
+    ];
+  }
+  function sanitizeState(){
+    state.cloudSpin = state.cloudSpin === undefined ? true : !!state.cloudSpin;
+    state.cloudSpinPeriod = clamp(num(state.cloudSpinPeriod, 12), 0.4, 60);
+    state.cloudSpinDir = num(state.cloudSpinDir, 1) < 0 ? -1 : 1;
+    state.rotAuto = !!state.rotAuto;
+    state.rotPeriod = clamp(num(state.rotPeriod, 3.6), 0.3, 30);
+    state.rotAmp = clamp(num(state.rotAmp, 1), 0, 2);
+    state.orbitTilt = clamp(num(state.orbitTilt, 22), 0, 90);
+    state.orbitBend = clamp(num(state.orbitBend, 48), 0, 150);
+    state.ballAuto = !!state.ballAuto;
+    state.ballPeriod = clamp(num(state.ballPeriod, 3.6), 0.3, 30);
+    state.eyeGain = clamp(num(state.eyeGain, 1), 0, 2);
+    state.eyeShrink = !!state.eyeShrink;
+    state.eyeShrinkAmp = clamp(num(state.eyeShrinkAmp, 0.10), 0, 0.90);
+    state.eyeShrinkRate = clamp(num(state.eyeShrinkRate, 14), 1, 300);
+    state.scale = clamp(num(state.scale, 1), 0.20, 1.25);
+    state.breathe = !!state.breathe;
+    state.breatheAmp = clamp(num(state.breatheAmp, 0.10), 0, 0.90);
+    state.breatheRate = clamp(num(state.breatheRate, 14), 1, 300);
+    state.innerRatio = clamp(num(state.innerRatio, 0.80), ORBIT_MIN_K, ORBIT_MAX_K);
+    state.innerAnim = !!state.innerAnim;
+    state.innerAmp = clamp(num(state.innerAmp, 0.08), 0, 1);
+    state.innerRate = clamp(num(state.innerRate, 10), 1, 240);
+    state.showPath = !!state.showPath;
+    if (!Array.isArray(state.ease) || state.ease.length !== 4) state.ease = clone(DEFAULTS.ease);
+    state.ease = state.ease.map((v, i) => clamp(num(v, DEFAULTS.ease[i]), 0, 1));
+    delete state.easePreset;
+  }
+  function loadStore(){
+    let data = null;
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch (err){}
+    if (data && data.state && typeof data.state === "object"){
+      Object.assign(state, clone(DEFAULTS), clone(data.state));
+      sanitizeState();
+    }
+    if (data && Array.isArray(data.presets) && data.presets.length){
+      presets = data.presets
+        .filter(p => p && p.id && p.name && p.cfg && typeof p.cfg === "object")
+        .map(p => ({ id: String(p.id), name: String(p.name), cfg: clone(p.cfg) }));
+    }
+    if (!presets.length) presets = makeBuiltinPresets();
+    selectedPresetId = (data && data.selectedPresetId) || (presets[0] && presets[0].id) || null;
+    if (!presets.some(p => p.id === selectedPresetId)) selectedPresetId = presets[0] ? presets[0].id : null;
+  }
+  function saveStore(){
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        state: state,
+        presets: presets,
+        selectedPresetId: selectedPresetId
+      }));
+    } catch (err){}
+  }
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveStore, 120);
+  }
+  function presetSnapshot(){
+    const c = clone(state);
+    delete c.showPath;
+    delete c.easePreset;
+    return c;
+  }
+
+  /* ===== 界面同步 ===== */
+  function refreshPresetSelect(){
+    el.presetSelect.innerHTML = "";
+    if (!presets.length){
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "（暂无预设）";
+      el.presetSelect.appendChild(o);
+      el.presetSelect.disabled = true;
+      return;
+    }
+    el.presetSelect.disabled = false;
+    presets.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      el.presetSelect.appendChild(o);
+    });
+    if (!presets.some(p => p.id === selectedPresetId)) selectedPresetId = presets[0].id;
+    el.presetSelect.value = selectedPresetId;
+  }
+  function updateStageHint(){
+    el.hintText.textContent = state.showPath
+      ? "拖动蓝边圆点调整 U 型轨道（A 幅度 / B 弯曲 / T 倾角）；拖动时眼睛会自动停住，松手后恢复。"
+      : "拖动圆球让眼睛左右跟随；左右拖动云朵可手动旋转云朵。";
+    stage.classList.toggle("can-turn", state.showPath);
+  }
+  function syncPauseUI(){
+    el.pauseBtn.textContent = paused ? "继续动画" : "暂停动画";
+    el.pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+  }
+  function syncControls(){
+    el.cloudSpin.checked = state.cloudSpin;
+    el.cloudSpinField.classList.toggle("dim", !state.cloudSpin);
+    el.cloudSpinBpmField.classList.toggle("dim", !state.cloudSpin);
+    el.cloudSpinDirField.classList.toggle("dim", !state.cloudSpin);
+    const cloudBpm = clamp(60 / state.cloudSpinPeriod, 1, 150);
+    el.cloudSpinPeriod.value = state.cloudSpinPeriod;
+    el.cloudSpinPeriodVal.textContent = fmt1(state.cloudSpinPeriod) + " s · " + fmt1(cloudBpm) + " BPM";
+    el.cloudSpinBpm.value = cloudBpm;
+    el.cloudSpinBpmVal.textContent = fmt1(cloudBpm) + " BPM";
+    el.cloudSpinDir.value = String(state.cloudSpinDir);
+    el.cloudSpinDirVal.textContent = state.cloudSpinDir < 0 ? "逆时针" : "顺时针";
+    el.rotAuto.checked = state.rotAuto;
+    el.rotSpeedField.classList.toggle("dim", !state.rotAuto);
+    el.rotSpeed.value = state.rotPeriod;
+    el.rotSpeedVal.textContent = fmt1(state.rotPeriod) + " s";
+    el.rotAngle.value = Math.round(state.rotAmp * 100);
+    el.rotAngleVal.textContent = Math.round(state.rotAmp * 100) + "%";
+    el.showPath.checked = state.showPath;
+    el.orbitTilt.value = state.orbitTilt;
+    el.orbitTiltVal.textContent = Math.round(state.orbitTilt) + "°";
+    el.orbitBend.value = state.orbitBend;
+    el.orbitBendVal.textContent = Math.round(state.orbitBend);
+
+    el.ballAuto.checked = state.ballAuto;
+    el.periodField.classList.toggle("dim", !state.ballAuto);
+    el.ballPeriod.value = state.ballPeriod;
+    el.ballPeriodVal.textContent = fmt1(state.ballPeriod) + " s";
+    el.eyeGain.value = state.eyeGain * 100;
+    el.eyeGainVal.textContent = Math.round(state.eyeGain * 100) + "%";
+
+    el.eyeShrink.checked = state.eyeShrink;
+    el.eyeShrinkAmpField.classList.toggle("dim", !state.eyeShrink);
+    el.eyeShrinkRateField.classList.toggle("dim", !state.eyeShrink);
+    el.eyeShrinkAmp.value = Math.round(state.eyeShrinkAmp * 100);
+    el.eyeShrinkAmpVal.textContent = Math.round(state.eyeShrinkAmp * 100) + "%";
+    el.eyeShrinkRate.value = state.eyeShrinkRate;
+    el.eyeShrinkRateVal.textContent = Math.round(state.eyeShrinkRate) + " 次/分";
+
+    el.scale.value = state.scale * 100;
+    el.scaleVal.textContent = Math.round(state.scale * 100) + "%";
+    el.breathe.checked = state.breathe;
+    el.breatheAmp.value = state.breatheAmp * 100;
+    el.breatheAmpVal.textContent = Math.round(state.breatheAmp * 100) + "%";
+    el.breatheRate.value = state.breatheRate;
+    el.breatheRateVal.textContent = Math.round(state.breatheRate) + " 次/分";
+    el.ampField.classList.toggle("dim", !state.breathe);
+    el.rateField.classList.toggle("dim", !state.breathe);
+
+    el.inner.value = Math.round(state.innerRatio * 100);
+    el.innerVal.textContent = Math.round(state.innerRatio * 100);
+    el.innerAnim.checked = state.innerAnim;
+    el.innerAmpField.classList.toggle("dim", !state.innerAnim);
+    el.innerRateField.classList.toggle("dim", !state.innerAnim);
+    el.innerAmp.value = Math.round(state.innerAmp * 100);
+    el.innerAmpVal.textContent = "±" + Math.round(state.innerAmp * 100) + "%";
+    el.innerRate.value = state.innerRate;
+    el.innerRateVal.textContent = Math.round(state.innerRate) + " 次/分";
+
+    updateStageHint();
+    syncPauseUI();
+
+    syncCurveUI();
+    refreshPresetSelect();
+    const cur = presets.find(p => p.id === selectedPresetId);
+    el.presetName.value = cur ? cur.name : "";
+    updateMetrics(currentK(), true);
+
+    [el.cloudSpinPeriod, el.cloudSpinBpm, el.rotSpeed, el.rotAngle, el.orbitTilt, el.orbitBend, el.ballPeriod, el.eyeGain,
+     el.eyeShrinkAmp, el.eyeShrinkRate, el.scale, el.breatheAmp, el.breatheRate,
+     el.inner, el.innerAmp, el.innerRate].forEach(paintRange);
+  }
+
+  /* ===== 全局动画曲线编辑器 ===== */
+  function matchingEasePreset(){
+    const e = state.ease;
+    for (const p of EASE_PRESETS){
+      if (!p.v) continue;
+      if (p.v.every((v, i) => Math.abs(v - e[i]) < 0.006)) return p.id;
+    }
+    return "custom";
+  }
+  function syncCurveUI(){
+    const e = state.ease;
+    const X = x => (x * 100).toFixed(2);
+    const Y = y => (100 - y * 100).toFixed(2);
+    el.curveH1.setAttribute("cx", X(e[0])); el.curveH1.setAttribute("cy", Y(e[1]));
+    el.curveH2.setAttribute("cx", X(e[2])); el.curveH2.setAttribute("cy", Y(e[3]));
+    el.curveLine1.setAttribute("x2", X(e[0])); el.curveLine1.setAttribute("y2", Y(e[1]));
+    el.curveLine2.setAttribute("x2", X(e[2])); el.curveLine2.setAttribute("y2", Y(e[3]));
+    let d = "";
+    for (let i = 0; i <= 48; i++){
+      const t = i / 48;
+      const x = bezCoord(t, e[0], e[2]) * 100;
+      const y = 100 - bezCoord(t, e[1], e[3]) * 100;
+      d += (i ? "L" : "M") + x.toFixed(2) + " " + y.toFixed(2);
+    }
+    el.curveLine.setAttribute("d", d);
+    const matched = matchingEasePreset();
+    el.easeSelect.value = matched;
+    const def = EASE_PRESETS.find(p => p.id === matched);
+    el.curveDesc.textContent = def ? def.name : "自定义";
+    el.curveVals.textContent = "(" + e.map(v => v.toFixed(2)).join(", ") + ")";
+  }
+  function curveEventPoint(ev){
+    const rect = el.curveEditor.getBoundingClientRect();
+    if (!rect.width) return { x: 0.5, y: 0.5 };
+    const vx = (ev.clientX - rect.left) / rect.width * 124 - 12;
+    const vy = (ev.clientY - rect.top) / rect.height * 124 - 12;
+    return { x: clamp(vx / 100, 0, 1), y: clamp(1 - vy / 100, 0, 1) };
+  }
+  el.easeSelect.addEventListener("change", () => {
+    const p = EASE_PRESETS.find(p => p.id === el.easeSelect.value);
+    if (!p || !p.v){ syncCurveUI(); return; }
+    state.ease = p.v.slice();
+    syncCurveUI();
+    saveStore();
+    showToast("动画曲线：" + p.name);
+  });
+  el.curveEditor.addEventListener("pointerdown", ev => {
+    const p = curveEventPoint(ev);
+    const e0 = state.ease;
+    const d1 = Math.hypot(p.x - e0[0], p.y - e0[1]);
+    const d2 = Math.hypot(p.x - e0[2], p.y - e0[3]);
+    curveDrag = d1 <= d2 ? 1 : 2;
+    document.body.classList.add("dragging");
+    try { el.curveEditor.setPointerCapture(ev.pointerId); } catch (err){}
+    ev.preventDefault();
+  });
+  el.curveEditor.addEventListener("pointermove", ev => {
+    if (!curveDrag) return;
+    const p = curveEventPoint(ev);
+    if (curveDrag === 1){ state.ease[0] = p.x; state.ease[1] = p.y; }
+    else { state.ease[2] = p.x; state.ease[3] = p.y; }
+    syncCurveUI();
+    scheduleSave();
+  });
+  function endCurveDrag(){
+    if (!curveDrag) return;
+    curveDrag = 0;
+    if (!dragKind) document.body.classList.remove("dragging");
+    saveStore();
+  }
+  window.addEventListener("pointerup", endCurveDrag);
+  window.addEventListener("pointercancel", endCurveDrag);
+
+  /* ===== 预设操作 ===== */
+  function applyPreset(p){
+    const keepShow = state.showPath;
+    Object.assign(state, clone(DEFAULTS), clone(p.cfg));
+    state.showPath = keepShow;
+    sanitizeState();
+    resetPhases();
+    syncControls();
+    saveStore();
+    showToast("已载入预设：" + p.name);
+  }
+  el.presetSelect.addEventListener("change", () => {
+    const p = presets.find(p => p.id === el.presetSelect.value);
+    if (!p) return;
+    selectedPresetId = p.id;
+    el.presetName.value = p.name;
+    applyPreset(p);
+  });
+  el.presetSave.addEventListener("click", () => {
+    const baseName = el.presetName.value.trim() || ("预设 " + (presets.length + 1));
+    let name = baseName, n = 2;
+    while (presets.some(p => p.name === name)){ name = baseName + " (" + n + ")"; n++; }
+    const id = "p_" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    presets.push({ id: id, name: name, cfg: presetSnapshot() });
+    selectedPresetId = id;
+    el.presetName.value = name;
+    refreshPresetSelect();
+    saveStore();
+    showToast("已保存预设：" + name);
+  });
+  el.presetUpdate.addEventListener("click", () => {
+    const p = presets.find(p => p.id === selectedPresetId);
+    if (!p){ showToast("请先选择一个预设"); return; }
+    p.cfg = presetSnapshot();
+    const newName = el.presetName.value.trim();
+    if (newName) p.name = newName;
+    refreshPresetSelect();
+    saveStore();
+    showToast("已更新预设：" + p.name);
+  });
+  el.presetDelete.addEventListener("click", () => {
+    const idx = presets.findIndex(p => p.id === selectedPresetId);
+    if (idx < 0){ showToast("请先选择一个预设"); return; }
+    const removed = presets.splice(idx, 1)[0];
+    if (presets.length){
+      selectedPresetId = presets[Math.min(idx, presets.length - 1)].id;
+      el.presetName.value = presets.find(p => p.id === selectedPresetId).name;
+    } else {
+      selectedPresetId = null;
+      el.presetName.value = "";
+    }
+    refreshPresetSelect();
+    saveStore();
+    showToast("已删除预设：" + removed.name);
+  });
+
+  /* ===== 事件绑定 ===== */
+  el.cloudSpin.addEventListener("change", e => {
+    state.cloudSpin = e.target.checked;
+    el.cloudSpinField.classList.toggle("dim", !state.cloudSpin);
+    el.cloudSpinBpmField.classList.toggle("dim", !state.cloudSpin);
+    el.cloudSpinDirField.classList.toggle("dim", !state.cloudSpin);
+    saveStore();
+  });
+  bindRange(el.cloudSpinPeriod, v => {
+    state.cloudSpinPeriod = clamp(v, 0.4, 60);
+    const bpm = clamp(60 / state.cloudSpinPeriod, 1, 150);
+    el.cloudSpinPeriodVal.textContent = fmt1(state.cloudSpinPeriod) + " s · " + fmt1(bpm) + " BPM";
+    el.cloudSpinBpm.value = bpm;
+    paintRange(el.cloudSpinBpm);
+    el.cloudSpinBpmVal.textContent = fmt1(bpm) + " BPM";
+  });
+  bindRange(el.cloudSpinBpm, v => {
+    const bpm = clamp(v, 1, 150);
+    state.cloudSpinPeriod = Math.round(clamp(60 / bpm, 0.4, 60) * 10) / 10;
+    const actualBpm = clamp(60 / state.cloudSpinPeriod, 1, 150);
+    el.cloudSpinPeriod.value = state.cloudSpinPeriod;
+    paintRange(el.cloudSpinPeriod);
+    el.cloudSpinPeriodVal.textContent = fmt1(state.cloudSpinPeriod) + " s · " + fmt1(actualBpm) + " BPM";
+    el.cloudSpinBpm.value = actualBpm;
+    paintRange(el.cloudSpinBpm);
+    el.cloudSpinBpmVal.textContent = fmt1(actualBpm) + " BPM";
+  });
+  el.cloudSpinDir.addEventListener("change", e => {
+    state.cloudSpinDir = Number(e.target.value) < 0 ? -1 : 1;
+    el.cloudSpinDirVal.textContent = state.cloudSpinDir < 0 ? "逆时针" : "顺时针";
+    saveStore();
+  });
+  el.rotAuto.addEventListener("change", e => {
+    state.rotAuto = e.target.checked;
+    el.rotSpeedField.classList.toggle("dim", !state.rotAuto);
+    if (state.rotAuto){
+      phaseRot = phaseForWave(rotProgress, rotDir);
+    } else {
+      // 关闭模拟旋转：固定回原始位置（U 型轨道进度 0），眼球不再跟随圆球乱动
+      rotProgress = 0; rotDir = 1; phaseRot = 0;
+      look = 0; lookVel = 0;
+    }
+    saveStore();
+  });
+  bindRange(el.rotSpeed, v => {
+    state.rotPeriod = v;
+    el.rotSpeedVal.textContent = fmt1(v) + " s";
+  });
+  bindRange(el.rotAngle, v => {
+    state.rotAmp = v / 100;
+    el.rotAngleVal.textContent = Math.round(v) + "%";
+  });
+  el.showPath.addEventListener("change", e => {
+    state.showPath = e.target.checked;
+    saveStore();
+    updateStageHint();
+    if (state.showPath) showToast("拖动蓝边圆点可调整 U 型轨道，拖动时眼睛自动暂停");
+  });
+  bindRange(el.orbitTilt, v => {
+    state.orbitTilt = v;
+    el.orbitTiltVal.textContent = Math.round(v) + "°";
+  });
+  bindRange(el.orbitBend, v => {
+    state.orbitBend = v;
+    el.orbitBendVal.textContent = Math.round(v);
+  });
+
+  el.ballAuto.addEventListener("change", e => {
+    state.ballAuto = e.target.checked;
+    el.periodField.classList.toggle("dim", !state.ballAuto);
+    if (state.ballAuto){
+      const w = clamp((ballX - (CX - A)) / (2 * A), 0, 1);
+      phaseBall = phaseForWave(w, ballDir);
+    }
+    saveStore();
+  });
+  bindRange(el.ballPeriod, v => {
+    state.ballPeriod = v;
+    el.ballPeriodVal.textContent = fmt1(v) + " s";
+  });
+  bindRange(el.eyeGain, v => {
+    state.eyeGain = v / 100;
+    el.eyeGainVal.textContent = Math.round(v) + "%";
+  });
+
+  el.eyeShrink.addEventListener("change", e => {
+    state.eyeShrink = e.target.checked;
+    el.eyeShrinkAmpField.classList.toggle("dim", !state.eyeShrink);
+    el.eyeShrinkRateField.classList.toggle("dim", !state.eyeShrink);
+    saveStore();
+  });
+  bindRange(el.eyeShrinkAmp, v => {
+    state.eyeShrinkAmp = v / 100;
+    el.eyeShrinkAmpVal.textContent = Math.round(v) + "%";
+  });
+  bindRange(el.eyeShrinkRate, v => {
+    state.eyeShrinkRate = v;
+    el.eyeShrinkRateVal.textContent = Math.round(v) + " 次/分";
+  });
+
+  bindRange(el.scale, v => {
+    state.scale = v / 100;
+    el.scaleVal.textContent = Math.round(v) + "%";
+  });
+  el.breathe.addEventListener("change", e => {
+    state.breathe = e.target.checked;
+    el.ampField.classList.toggle("dim", !state.breathe);
+    el.rateField.classList.toggle("dim", !state.breathe);
+    saveStore();
+  });
+  bindRange(el.breatheAmp, v => {
+    state.breatheAmp = v / 100;
+    el.breatheAmpVal.textContent = Math.round(v) + "%";
+  });
+  bindRange(el.breatheRate, v => {
+    state.breatheRate = v;
+    el.breatheRateVal.textContent = Math.round(v) + " 次/分";
+  });
+
+  bindRange(el.inner, v => {
+    state.innerRatio = v / 100;
+    el.innerVal.textContent = Math.round(v);
+  });
+  el.innerAnim.addEventListener("change", e => {
+    state.innerAnim = e.target.checked;
+    el.innerAmpField.classList.toggle("dim", !state.innerAnim);
+    el.innerRateField.classList.toggle("dim", !state.innerAnim);
+    if (state.innerAnim) phaseInner = phaseForWave(0.5, 1);
+    saveStore();
+  });
+  bindRange(el.innerAmp, v => {
+    state.innerAmp = v / 100;
+    el.innerAmpVal.textContent = "±" + Math.round(v) + "%";
+  });
+  bindRange(el.innerRate, v => {
+    state.innerRate = v;
+    el.innerRateVal.textContent = Math.round(v) + " 次/分";
+  });
+
+  /* ===== 拖动 ===== */
+  function clientToStageX(clientX){
+    const rect = fxSvg.getBoundingClientRect();
+    if (!rect.width) return CX;
+    return (clientX - rect.left) / rect.width * 1000;
+  }
+  function stagePoint(ev){
+    const rect = stage.getBoundingClientRect();
+    return {
+      x: (ev.clientX - rect.left) / rect.width * 1000,
+      y: (ev.clientY - rect.top) / rect.height * 1000
+    };
+  }
+  function handlePoint(handleEl){
+    const m = (handleEl.getAttribute("transform") || "").match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
+    return m ? { x: parseFloat(m[1]), y: parseFloat(m[2]) } : null;
+  }
+  function pickHandle(ev){
+    if (!state.showPath) return null;
+    const direct = ev.target && ev.target.closest ? ev.target.closest(".orbit-handle") : null;
+    if (direct) return direct;
+    const p = stagePoint(ev);
+    let best = null, bestD = 64;
+    [el.handleA, el.handleB, el.handleT].forEach(h => {
+      const hp = handlePoint(h);
+      if (!hp) return;
+      const d = Math.hypot(p.x - hp.x, p.y - hp.y);
+      if (d < bestD){ bestD = d; best = h; }
+    });
+    return best;
+  }
+  function clearActiveHandle(){
+    if (activeHandleEl) activeHandleEl.classList.remove("active");
+    activeHandleEl = null;
+  }
+  function ballWant(){
+    return clamp(clamp((ballX - CX) / A, -1, 1) * state.eyeGain, -1.08, 1.08);
+  }
+  function snapLookToBall(){
+    look = ballWant();
+    lookVel = 0;
+  }
+  function endDrag(){
+    if (!dragKind) return;
+    const kind = dragKind;
+    dragKind = null; handleName = null; handleStart = null;
+    clearActiveHandle();
+    document.body.classList.remove("dragging");
+    if (kind === "ball"){
+      dragging = false;
+      const w = clamp((ballX - (CX - A)) / (2 * A), 0, 1);
+      phaseBall = phaseForWave(w, ballDir);
+      if (!state.rotAuto){ look = 0; lookVel = 0; }
+    } else if (kind === "cloud"){
+      cloudDragging = false;
+      saveStore();
+    } else if (kind === "handle"){
+      frozenEye = null;
+      saveStore();
+    }
+  }
+
+  stage.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (dragKind) return;
+    const handleEl = pickHandle(e);
+    if (handleEl){
+      dragKind = "handle";
+      handleName = handleEl.getAttribute("data-handle");
+      activeHandleEl = handleEl;
+      handleEl.classList.add("active");
+      const k = currentK();
+      const size = orbitSize(k);
+      const ax = orbitAxes();
+      const p0 = stagePoint(e);
+      let maxBend = state.orbitBend;
+      if (handleName === "b" && state.orbitBend < 150){
+        if (orbitMaxScale(k, state.orbitTilt, 150) + 1e-4 >= size.g){
+          maxBend = 150;
+        } else {
+          let lo = state.orbitBend, hi = 150;
+          for (let i = 0; i < 8; i++){
+            const mid = (lo + hi) / 2;
+            if (orbitMaxScale(k, state.orbitTilt, mid) + 1e-4 >= size.g) lo = mid; else hi = mid;
+          }
+          maxBend = lo;
+        }
+      }
+      handleStart = {
+        p0: p0, ax: ax, cap: size.cap, a: size.a, b: size.b, effG: size.g,
+        amp: state.rotAmp, bend: state.orbitBend, tilt: state.orbitTilt, k: k, maxBend: maxBend,
+        ang0: Math.atan2(-(p0.x - FACE_CX), -(p0.y - FACE_CY))
+      };
+      // 调整 U 型轨道只改“最大范围”，拖动期间眼球保持在原位置不跟着乱跑
+      const rf = orbitOffset(k, rotProgress);
+      frozenEye = { x: rf.x, y: rf.y, look: look };
+      document.body.classList.add("dragging");
+      lookVel = 0;
+      if (stage.setPointerCapture){ try { stage.setPointerCapture(e.pointerId); } catch (err){} }
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    const rect = stage.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width * 1000;
+    const ny = (e.clientY - rect.top) / rect.height * 1000;
+    const onBall = (e.target === ballHit) || ny >= 830;
+
+    if (onBall){
+      dragKind = "ball";
+      dragging = true;
+      document.body.classList.add("dragging");
+      if (e.target !== ballHit){
+        const x = clamp(nx, CX - A, CX + A);
+        ballDir = x >= ballX ? 1 : -1;
+        ballX = x;
+        if (paused) snapLookToBall();
+      }
+    } else {
+      dragKind = "cloud";
+      cloudDragging = true;
+      cloudMoved = false;
+      cloudDir = 0;
+      cloudStartX = e.clientX;
+      cloudStartS = rotProgress;
+      cloudSpinStart = cloudSpinPhase;
+      lookVel = 0;
+      document.body.classList.add("dragging");
+    }
+    if (stage.setPointerCapture){
+      try { stage.setPointerCapture(e.pointerId); } catch (err){}
+    }
+  });
+
+  stage.addEventListener("pointermove", e => {
+    if (!dragKind) return;
+    if (dragKind === "ball"){
+      const x = clamp(clientToStageX(e.clientX), CX - A, CX + A);
+      if (Math.abs(x - ballX) > 0.01) ballDir = x >= ballX ? 1 : -1;
+      ballX = x;
+      if (paused) snapLookToBall();
+    } else if (dragKind === "cloud"){
+      const rect = stage.getBoundingClientRect();
+      const dx = e.clientX - cloudStartX;
+      if (Math.abs(dx) > 0.5){
+        cloudMoved = true;
+        cloudDir = dx < 0 ? 1 : -1;
+      }
+      // 直接拖动云朵 = 手动旋转云朵（不再带动眼睛沿 U 型轨道跑）
+      cloudSpinPhase = cloudSpinStart + dx / rect.width * TAU * 1.35;
+      cloudSpinPhase = ((cloudSpinPhase + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      rotDeg = DEFAULT_ANGLE + cloudSpinPhase * 180 / Math.PI;
+      scheduleSave();
+    } else if (dragKind === "handle" && handleStart){
+      const p = stagePoint(e);
+      const h0 = handleStart, ax = h0.ax;
+      const dxp = p.x - h0.p0.x, dyp = p.y - h0.p0.y;
+      if (handleName === "a"){
+        const maxA = ORBIT_A * Math.min(2, h0.cap);
+        const newA = clamp(h0.a - (dxp * ax.vx + dyp * ax.vy) / 2, 0, maxA);
+        const amp = clamp(newA / ORBIT_A, 0, 2);
+        state.rotAmp = amp;
+        const pct = Math.round(amp * 100);
+        el.rotAngle.value = pct;
+        el.rotAngleVal.textContent = pct + "%";
+        paintRange(el.rotAngle);
+      } else if (handleName === "b"){
+        const rawB = clamp(h0.bend + (dxp * ax.ux + dyp * ax.uy) / Math.max(h0.effG, 0.05), 0, 150);
+        const newB = Math.min(rawB, h0.maxBend);
+        if (rawB > h0.maxBend + 0.5 && !h0.hitCap){
+          h0.hitCap = true;
+          showToast("已到当前幅度下的安全弯曲上限，降低旋转幅度可继续加深");
+        }
+        state.orbitBend = newB;
+        const bShow = Math.round(newB);
+        el.orbitBend.value = bShow;
+        el.orbitBendVal.textContent = bShow;
+        paintRange(el.orbitBend);
+      } else if (handleName === "t"){
+        const ang = Math.atan2(-(p.x - FACE_CX), -(p.y - FACE_CY));
+        let diff = ang - h0.ang0;
+        while (diff > Math.PI) diff -= TAU;
+        while (diff < -Math.PI) diff += TAU;
+        const deg = clamp(h0.tilt + diff * 180 / Math.PI, 0, 90);
+        state.orbitTilt = deg;
+        const tShow = Math.round(deg);
+        el.orbitTilt.value = tShow;
+        el.orbitTiltVal.textContent = tShow + "°";
+        paintRange(el.orbitTilt);
+      }
+      scheduleSave();
+    }
+  });
+  stage.addEventListener("pointerup", endDrag);
+  stage.addEventListener("pointercancel", endDrag);
+
+  /* ===== 重置 / 导出 ===== */
+  const toast = $("toast");
+  let toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1700);
+  }
+
+  function resetPhases(){
+    cloudSpinPhase = 0; rotDeg = DEFAULT_ANGLE;
+    phaseRot = 0; rotProgress = 0; rotDir = 1;
+    phaseBall = phaseForWave(0.5, 1);
+    ballX = CX; ballDir = 1;
+    phaseBreath = 0; phaseEye = 0;
+    phaseInner = phaseForWave(0.5, 1);
+    look = 0; lookVel = 0;
+    dragKind = null; handleName = null; dragging = false; cloudDragging = false;
+    frozenEye = null;
+    cloudMoved = false; cloudDir = 0; curveDrag = 0;
+    document.body.classList.remove("dragging");
+  }
+
+  $("resetBtn").addEventListener("click", () => {
+    Object.assign(state, clone(DEFAULTS));
+    state.ease = clone(DEFAULTS.ease);
+    sanitizeState();
+    paused = false;
+    selectedPresetId = presets.some(p => p.id === "std") ? "std" : (presets[0] ? presets[0].id : null);
+    resetPhases();
+    syncControls();
+    saveStore();
+    showToast("已重置为标准 Logo");
+  });
+
+  el.pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    lookVel = 0;
+    if (!paused){
+      if (state.rotAuto) phaseRot = phaseForWave(rotProgress, rotDir);
+      if (state.ballAuto){
+        const w = clamp((ballX - (CX - A)) / (2 * A), 0, 1);
+        phaseBall = phaseForWave(w, ballDir);
+      }
+    }
+    syncPauseUI();
+    showToast(paused ? "已暂停全部动画，可慢慢调整轨道" : "已继续播放动画");
+  });
+
+  function buildExportSvg(){
+    const k = currentK();
+    const g = geom(k);
+    const s = currentScale();
+    const pair = eyeSizePair();
+    const rawOs = orbitOffset(k, rotProgress);
+    const os = { x: rawOs.x, y: rawOs.y, look: look };
+    const lookUsed = os.look;
+    const dx1 = os.x + lookUsed * 24;
+    const dx2 = os.x + lookUsed * 18;
+    const dy = os.y;
+    const t1 = eyeTransform(EYE1_C[0], EYE1_C[1], dx1, dy, pair.left);
+    const t2 = eyeTransform(EYE2_C[0], EYE2_C[1], dx2, dy, pair.right);
+
+    let cloud = "";
+    if (g.core > 0){
+      cloud += `        <circle cx="${CX}" cy="${CY}" r="${g.core.toFixed(2)}" fill="#FFFFFF"/>\n`;
+    }
+    for (let i = 0; i < 6; i++){
+      const a = rad(-90 + rotDeg + i * 60);
+      const x = (CX + g.d * Math.cos(a)).toFixed(2);
+      const y = (CY + g.d * Math.sin(a)).toFixed(2);
+      cloud += `        <circle cx="${x}" cy="${y}" r="${g.r.toFixed(2)}" fill="#FFFFFF"/>\n`;
+    }
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <!-- 透明底；白色云朵上的眼球为 mask 镂空，透出下层背景 -->
+  <defs>
+    <mask id="eyeHoleMask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1000">
+      <rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF"/>
+      <g fill="#000000">
+        <g transform="${t1}">
+          <g transform="${EYE1_M}"><path d="${EYE1_D}"/></g>
+        </g>
+        <g transform="${t2}">
+          <g transform="${EYE2_M}"><path d="${EYE2_D}"/></g>
+        </g>
+      </g>
+    </mask>
+  </defs>
+  <g transform="translate(${CX} ${CY}) scale(${s.toFixed(4)}) translate(${-CX} ${-CY})">
+    <g mask="url(#eyeHoleMask)">
+${cloud}    </g>
+  </g>
+</svg>
+`;
+  }
+
+  $("exportBtn").addEventListener("click", () => {
+    const svgText = buildExportSvg();
+    const blob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "vapor-logo-cloud-" + Math.round(state.innerRatio * 100) + ".svg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    showToast("已导出透明底 SVG（眼球镂空）");
+  });
+
+  /* ===== 指标 ===== */
+  let lastMetricKey = "";
+  function updateMetrics(k, force){
+    const key = Math.round(k * 100);
+    if (!force && key === lastMetricKey) return;
+    lastMetricKey = key;
+    const g = geom(k);
+    el.innerEff.textContent = Math.round(k * 100) + "%";
+    el.mInner.textContent = Math.round(g.inner);
+    el.mRr.textContent = Math.round(g.r);
+    el.mD.textContent = Math.round(g.d);
+    el.mR.textContent = Math.round(R);
+  }
+
+  /* ===== 渲染 ===== */
+  function render(){
+    const k = currentK();
+    const g = geom(k);
+    const s = currentScale();
+    const pair = eyeSizePair();
+
+    if (g.core > 0){
+      cloudCore.setAttribute("cx", CX.toFixed(2));
+      cloudCore.setAttribute("cy", CY.toFixed(2));
+      cloudCore.setAttribute("r", g.core.toFixed(2));
+      cloudCore.removeAttribute("visibility");
+    } else {
+      cloudCore.setAttribute("r", "0");
+      cloudCore.setAttribute("visibility", "hidden");
+    }
+
+    for (let i = 0; i < 6; i++){
+      const a = rad(-90 + rotDeg + i * 60);
+      const c = bubbles[i];
+      c.setAttribute("cx", (CX + g.d * Math.cos(a)).toFixed(2));
+      c.setAttribute("cy", (CY + g.d * Math.sin(a)).toFixed(2));
+      c.setAttribute("r", g.r.toFixed(2));
+    }
+
+    logoGroup.setAttribute("transform",
+      `translate(${CX} ${CY}) scale(${s.toFixed(4)}) translate(${-CX} ${-CY})`);
+
+    const os = (dragKind === "handle" && frozenEye)
+      ? { x: frozenEye.x, y: frozenEye.y, look: frozenEye.look }
+      : (() => { const raw = orbitOffset(k, rotProgress); return { x: raw.x, y: raw.y, look: look }; })();
+    const dx1 = os.x + os.look * 24;
+    const dx2 = os.x + os.look * 18;
+    const dy = os.y;
+    eye1Wrap.setAttribute("transform", eyeTransform(EYE1_C[0], EYE1_C[1], dx1, dy, pair.left));
+    eye2Wrap.setAttribute("transform", eyeTransform(EYE2_C[0], EYE2_C[1], dx2, dy, pair.right));
+
+    if (state.showPath){
+      const ax = orbitAxes();
+      const size = orbitSize(k);
+      const aEff = size.a, bEff = size.b;
+      let d = "";
+      const N = 48;
+      for (let i = 0; i <= N; i++){
+        const ss = i / N;
+        const cs = Math.cos(Math.PI * ss), sn = Math.sin(Math.PI * ss);
+        const lat = aEff * (cs - 1), drop = bEff * sn;
+        const px = FACE_CX + lat * ax.vx + drop * ax.ux;
+        const py = FACE_CY + lat * ax.vy + drop * ax.uy;
+        d += (i ? "L" : "M") + px.toFixed(1) + " " + py.toFixed(1);
+      }
+      orbitGuide.setAttribute("d", d);
+      orbitGuide.setAttribute("visibility", "visible");
+      el.orbitUI.setAttribute("visibility", "visible");
+      const pA = { x: FACE_CX - 2 * aEff * ax.vx, y: FACE_CY - 2 * aEff * ax.vy };
+      const pB = { x: FACE_CX - aEff * ax.vx + bEff * ax.ux, y: FACE_CY - aEff * ax.vy + bEff * ax.uy };
+      const pT = { x: FACE_CX - 150 * ax.ux, y: FACE_CY - 150 * ax.uy };
+      el.handleA.setAttribute("transform", `translate(${pA.x.toFixed(1)} ${pA.y.toFixed(1)})`);
+      el.handleB.setAttribute("transform", `translate(${pB.x.toFixed(1)} ${pB.y.toFixed(1)})`);
+      el.handleT.setAttribute("transform", `translate(${pT.x.toFixed(1)} ${pT.y.toFixed(1)})`);
+      el.orbitChord.setAttribute("x1", FACE_CX.toFixed(1)); el.orbitChord.setAttribute("y1", FACE_CY.toFixed(1));
+      el.orbitChord.setAttribute("x2", pA.x.toFixed(1)); el.orbitChord.setAttribute("y2", pA.y.toFixed(1));
+      el.orbitAxis.setAttribute("x1", FACE_CX.toFixed(1)); el.orbitAxis.setAttribute("y1", FACE_CY.toFixed(1));
+      el.orbitAxis.setAttribute("x2", pT.x.toFixed(1)); el.orbitAxis.setAttribute("y2", pT.y.toFixed(1));
+    } else {
+      orbitGuide.setAttribute("visibility", "hidden");
+      el.orbitUI.setAttribute("visibility", "hidden");
+    }
+
+    ballGroup.setAttribute("transform", `translate(${ballX.toFixed(2)} ${BALL_Y})`);
+    const roll = (ballX - CX) / 34 * 180 / Math.PI;
+    sphereGroup.setAttribute("transform", `rotate(${roll.toFixed(2)})`);
+
+    updateMetrics(k, false);
+  }
+
+  /* ===== 动画主循环 ===== */
+  function tick(now){
+    let dt = (now - lastT) / 1000;
+    lastT = now;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(dt, 0.05);
+
+    const orbitHold = dragKind === "cloud" || dragKind === "handle";
+    const autoHold = paused || orbitHold;
+
+    if (!autoHold && state.rotAuto){
+      phaseRot += TAU / state.rotPeriod * dt;
+      rotProgress = wave(phaseRot);
+      rotDir = phaseFraction(phaseRot) < 0.5 ? 1 : -1;
+    }
+    if (!state.rotAuto) rotProgress = 0;
+
+    if (!autoHold){
+      if (state.cloudSpin){
+        cloudSpinPhase += (TAU / state.cloudSpinPeriod) * state.cloudSpinDir * dt;
+        if (cloudSpinPhase > TAU) cloudSpinPhase -= TAU;
+        if (cloudSpinPhase < -TAU) cloudSpinPhase += TAU;
+      }
+      rotDeg = DEFAULT_ANGLE + cloudSpinPhase * 180 / Math.PI;
+      if (state.breathe) phaseBreath += (state.breatheRate / 60) * TAU * dt;
+      if (state.eyeShrink) phaseEye += (state.eyeShrinkRate / 60) * TAU * dt;
+      if (state.innerAnim) phaseInner += (state.innerRate / 60) * TAU * dt;
+
+      if (!dragging && state.ballAuto){
+        phaseBall += TAU / state.ballPeriod * dt;
+        ballX = CX - A + 2 * A * wave(phaseBall);
+        ballDir = phaseFraction(phaseBall) < 0.5 ? 1 : -1;
+      }
+    }
+
+    if (!state.rotAuto && dragKind !== "ball"){
+      // 关闭模拟旋转时眼球固定在原始位置；仅手动拖动圆球时临时跟随
+      look = 0; lookVel = 0;
+    } else if (!orbitHold && (!paused || dragKind === "ball")){
+      const want = clamp((ballX - CX) / A, -1, 1) * state.eyeGain;
+      const stiffness = 170;
+      const damping = 23;
+      const acc = stiffness * (want - look) - damping * lookVel;
+      lookVel += acc * dt;
+      look += lookVel * dt;
+      if (look > 1.08) { look = 1.08; }
+      if (look < -1.08) { look = -1.08; }
+    }
+
+    render();
+    requestAnimationFrame(tick);
+  }
+
+  /* ===== 启动 ===== */
+  loadStore();
+  resetPhases();
+  syncControls();
+  render();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

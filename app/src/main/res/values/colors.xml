@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面图标底色：与「外观 → 主题色」的 8 个彩色预设（AccentColor，莫兰迪配色）一一对应，
+     由 VaporAppIcon 按当前强调色切换启用哪个 activity-alias；蓝色预设与默认蓝是 Logo 蓝 #00B0FF，沿用 ic_launcher_background。 -->
+<resources>
+    <color name="ic_launcher_bg_blue">#FF00B0FF</color>
+    <color name="ic_launcher_bg_teal">#FF6E9C97</color>
+    <color name="ic_launcher_bg_green">#FF85A283</color>
+    <color name="ic_launcher_bg_yellow">#FFC9B071</color>
+    <color name="ic_launcher_bg_orange">#FFC99470</color>
+    <color name="ic_launcher_bg_red">#FFB5736B</color>
+    <color name="ic_launcher_bg_pink">#FFC7959B</color>
+    <color name="ic_launcher_bg_purple">#FF9C8BA8</color>
+</resources>

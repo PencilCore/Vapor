@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package studio.unl.vapor.i18n
+
+/** 英文词典 · 分块 28（费用展示币种：用量页币种切换、换算说明；设置页显示币种选项表）。 */
+internal fun vEnExact28(): Map<String, String> = mapOf(
+    "显示币种" to "Display currency",
+    "跟随语言" to "Follow language",
+    "人民币" to "CNY",
+    "美元" to "USD",
+    "人民币 (¥)" to "Chinese yuan (¥)",
+    "美元 ($)" to "US dollar ($)",
+    // 人格自动保存 / 头像裁剪 / 聊天页头像（气泡式）
+    "在聊天中显示头像" to "Show avatars in chat",
+    "仅在聊天页：对方消息上方显示人格头像，你的消息右侧显示你的头像（左右分列）" to "Chat page only: the persona's avatar above their messages, your avatar on the right of yours (left-right split layout)",
+    "聊天头像" to "Chat avatars",
+    "裁剪头像" to "Crop avatar",
+    "双指缩放，拖动调整位置" to "Pinch to zoom, drag to reposition",
+    "使用这张" to "Use this",
+    "修改会自动保存" to "Changes are saved automatically",
+    "正在保存…" to "Saving…",
+    "已自动保存" to "Saved automatically",
+    "填写名称后自动保存" to "Enter a name to save automatically",
+    "无法读取这张图片" to "Couldn't read this image",
+    // 持续目标（Goal）：/goal 命令、目标工具展示与目标状态提示
+    "查看或设置持续目标" to "View or set the ongoing goal",
+    "创建持续目标" to "Create goal",
+    "查看持续目标" to "View goal",
+    "更新持续目标" to "Update goal",
+    "目标" to "Goal",
+    "当前没有持续目标" to "No goal in this conversation",
+    "已暂停持续目标，输入 /goal resume 继续" to "Goal paused. Type /goal resume to continue",
+    "当前没有进行中的持续目标" to "No active goal right now",
+    "当前没有已暂停的持续目标" to "No paused goal to resume",
+    "已恢复持续目标，继续推进" to "Goal resumed — continuing",
+    "已清除持续目标" to "Goal cleared",
+    "当前已有进行中的持续目标，先完成或 /goal clear 后再新建" to "A goal is already active — finish it or run /goal clear before creating a new one",
+    "当前没有会话，无法创建持续目标" to "No conversation open, can't create a goal",
+    // 持续目标（Goal）界面：输入框上方的目标状态条（收起 / 展开 / 操作与暂停原因）
+    "持续目标 · 进行中" to "Goal · Active",
+    "持续目标 · 已暂停" to "Goal · Paused",
+    "持续目标 · 已受阻" to "Goal · Blocked",
+    "持续目标 · 已完成" to "Goal · Complete",
+    "持续目标" to "Goal",
+    "展开持续目标" to "Expand goal",
+    "收起持续目标" to "Collapse goal",
+    "约束" to "Constraints",
+    "当前进度" to "Progress",
+    "完成结果" to "Outcome",
+    "受阻原因" to "Blocked by",
+    "暂停目标" to "Pause goal",
+    "继续推进" to "Continue",
+    "清除目标" to "Clear goal",
+    "已暂停：你点了停止" to "Paused: you stopped the run",
+    "已暂停：你暂停了目标" to "Paused: you paused the goal",
+    "已暂停：自动续跑次数已用尽，点「继续推进」重置次数" to "Paused: auto-continuation limit reached — tap Continue to reset it",
+)
+
+internal fun vEnPattern28(): List<Pair<String, String>> = listOf(
+    "按 1 USD ≈ {} 换算" to "Converted at 1 USD ≈ {}",
+    "按参考汇率 1 USD ≈ {} 换算" to "Converted at reference rate 1 USD ≈ {}",
+    "已设置持续目标：{}" to "Goal set: {}",
+    "持续目标进行中：{}（自动续跑 {}/{}）" to "Goal active: {} (auto-continuations {}/{})",
+    "持续目标已暂停：{}（可用 /goal resume 继续）" to "Goal paused: {} (use /goal resume to continue)",
+    "持续目标已受阻：{} — {}" to "Goal blocked: {} — {}",
+    "持续目标已完成：{} — {}" to "Goal complete: {} — {}",
+    "持续目标：{}" to "Goal: {}",
+    "自动续跑 {}/{}" to "Auto-continuations {}/{}",
+)

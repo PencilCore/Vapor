@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package studio.unl.vapor.i18n
+
+/** Diccionario español · bloque 28 (moneda de visualización de costes: cambio de moneda en la página de uso y nota de conversión; hoja de opciones de moneda mostrada en Ajustes). */
+internal fun vEsExact28(): Map<String, String> = mapOf(
+    "显示币种" to "Moneda mostrada",
+    "跟随语言" to "Seguir el idioma",
+    "人民币" to "Yuan chino",
+    "美元" to "Dólar",
+    "人民币 (¥)" to "Yuan chino (¥)",
+    "美元 ($)" to "Dólar estadounidense ($)",
+    // Guardado automático de personajes / recorte de avatar / avatares del chat (estilo burbuja)
+    "在聊天中显示头像" to "Mostrar avatares en el chat",
+    "仅在聊天页：对方消息上方显示人格头像，你的消息右侧显示你的头像（左右分列）" to "Solo en la página de chat: el avatar de la persona encima de sus mensajes y tu avatar a la derecha de los tuyos (diseño en dos columnas)",
+    "聊天头像" to "Avatares del chat",
+    "裁剪头像" to "Recortar avatar",
+    "双指缩放，拖动调整位置" to "Pellizca para ampliar y arrastra para mover",
+    "使用这张" to "Usar esta",
+    "修改会自动保存" to "Los cambios se guardan automáticamente",
+    "正在保存…" to "Guardando…",
+    "已自动保存" to "Guardado automáticamente",
+    "填写名称后自动保存" to "Escribe un nombre para guardar automáticamente",
+    "无法读取这张图片" to "No se pudo leer esta imagen",
+    // 持续目标（Goal）：/goal 命令、目标工具展示与目标状态提示
+    "查看或设置持续目标" to "Ver o establecer el objetivo continuo",
+    "创建持续目标" to "Crear objetivo continuo",
+    "查看持续目标" to "Ver objetivo continuo",
+    "更新持续目标" to "Actualizar objetivo continuo",
+    "目标" to "Objetivo",
+    "当前没有持续目标" to "No hay ningún objetivo continuo",
+    "已暂停持续目标，输入 /goal resume 继续" to "Objetivo en pausa. Escribe /goal resume para continuar",
+    "当前没有进行中的持续目标" to "No hay ningún objetivo continuo en curso",
+    "当前没有已暂停的持续目标" to "No hay ningún objetivo continuo en pausa",
+    "已恢复持续目标，继续推进" to "Objetivo reanudado: continuando",
+    "已清除持续目标" to "Objetivo continuo eliminado",
+    "当前已有进行中的持续目标，先完成或 /goal clear 后再新建" to "Ya hay un objetivo continuo activo: termínalo o usa /goal clear antes de crear otro",
+    "当前没有会话，无法创建持续目标" to "No hay ninguna conversación abierta; no se puede crear un objetivo continuo",
+    // Objetivo continuo (Goal) UI: barra de estado sobre la caja de texto (plegar / desplegar / acciones y motivo de pausa)
+    "持续目标 · 进行中" to "Objetivo · En curso",
+    "持续目标 · 已暂停" to "Objetivo · En pausa",
+    "持续目标 · 已受阻" to "Objetivo · Bloqueado",
+    "持续目标 · 已完成" to "Objetivo · Completado",
+    "持续目标" to "Objetivo",
+    "展开持续目标" to "Expandir objetivo",
+    "收起持续目标" to "Contraer objetivo",
+    "约束" to "Restricciones",
+    "当前进度" to "Progreso",
+    "完成结果" to "Resultado",
+    "受阻原因" to "Motivo del bloqueo",
+    "暂停目标" to "Pausar objetivo",
+    "继续推进" to "Continuar",
+    "清除目标" to "Borrar objetivo",
+    "已暂停：你点了停止" to "En pausa: detuviste la ejecución",
+    "已暂停：你暂停了目标" to "En pausa: pausaste el objetivo",
+    "已暂停：自动续跑次数已用尽，点「继续推进」重置次数" to "En pausa: se agotaron las continuaciones automáticas; pulsa «Continuar» para reiniciarlas",
+)
+
+internal fun vEsPattern28(): List<Pair<String, String>> = listOf(
+    "按 1 USD ≈ {} 换算" to "Convertido a 1 USD ≈ {}",
+    "按参考汇率 1 USD ≈ {} 换算" to "Convertido con el tipo de referencia 1 USD ≈ {}",
+    "已设置持续目标：{}" to "Objetivo establecido: {}",
+    "持续目标进行中：{}（自动续跑 {}/{}）" to "Objetivo en curso: {} (continuaciones automáticas {}/{})",
+    "持续目标已暂停：{}（可用 /goal resume 继续）" to "Objetivo en pausa: {} (usa /goal resume para continuar)",
+    "持续目标已受阻：{} — {}" to "Objetivo bloqueado: {} — {}",
+    "持续目标已完成：{} — {}" to "Objetivo completado: {} — {}",
+    "持续目标：{}" to "Objetivo: {}",
+    "自动续跑 {}/{}" to "Continuaciones automáticas {}/{}",
+)

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Vapor Terminal</title>
+<link rel="stylesheet" href="xterm.css">
+<style>
+  /* 页面底色跟随终端主题：默认透明，先露出原生侧按当前主题设置的 WebView 底色，
+     脚本启动时由 getTheme() 写入实际配色，切换明暗 / 强调色时再由 setTheme() 实时更新。 */
+  :root { --vapor-term-bg: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--vapor-term-bg);
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #terminal {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px 4px 8px;
+  }
+  #terminal .xterm { height: 100%; }
+  #terminal .xterm-viewport {
+    background-color: var(--vapor-term-bg) !important;
+    scrollbar-width: none;
+  }
+  #terminal .xterm-viewport::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="terminal"></div>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script src="addon-webgl.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function bridgeObject() {
+    // 每次现取 window.VaporTerminalBridge：WebView 注入桥对象的时机可能晚于脚本开头，
+    // 不能在 IIFE 顶部把 null 缓存死。
+    return window.VaporTerminalBridge || null;
+  }
+
+  // Android WebView 的 Java 桥按「实参个数」反射匹配 @JavascriptInterface 方法：
+  // 给无参的 onReady() 多传 undefined 会直接抛 JavaScript 异常（之前被 catch 静默吞掉，
+  // 导致页面永远等不到握手、xterm 缓冲一直是空的）。所以每个桥方法都严格按签名传参。
+  function notifyReady() {
+    try {
+      var bridge = bridgeObject();
+      if (bridge && typeof bridge.onReady === "function") bridge.onReady();
+    } catch (error) {
+      /* 宿主未就绪时忽略 */
+    }
+  }
+
+  function notifyData(base64) {
+    try {
+      var bridge = bridgeObject();
+      if (bridge && typeof bridge.onData === "function") bridge.onData(base64);
+    } catch (error) {
+      /* 宿主未就绪时忽略 */
+    }
+  }
+
+  function notifyResize(cols, rows) {
+    try {
+      var bridge = bridgeObject();
+      if (bridge && typeof bridge.onResize === "function") bridge.onResize(cols, rows);
+    } catch (error) {
+      /* 宿主未就绪时忽略 */
+    }
+  }
+
+  var encoder = new TextEncoder();
+  var decoder = new TextDecoder();
+
+  function decodeBase64(input) {
+    var raw = atob(input || "");
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function encodeBase64(bytes) {
+    var parts = [];
+    for (var i = 0; i < bytes.length; i += 0x8000) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+    }
+    return btoa(parts.join(""));
+  }
+
+  function toBase64(text) {
+    return encodeBase64(encoder.encode(text));
+  }
+
+  // 兜底深色主题：仅当原生桥不可用时使用；正常情况下启动时由 getTheme() 取当前配色方案
+  // （浅色白底 / 深色近黑 + 当前强调色的光标与选区），切换外观时再由 setTheme() 实时下发。
+  var FALLBACK_THEME = {
+    background: "#1a1a1a",
+    foreground: "#d8d8d8",
+    cursor: "#8fd3ff",
+    cursorAccent: "#1a1a1a",
+    selectionBackground: "rgba(76, 194, 255, 0.32)",
+    selectionInactiveBackground: "rgba(76, 194, 255, 0.18)",
+    black: "#1a1a1a",
+    red: "#e06c75",
+    green: "#98c379",
+    yellow: "#d6b46a",
+    blue: "#61afef",
+    magenta: "#c678dd",
+    cyan: "#56b6c2",
+    white: "#d8d8d8",
+    brightBlack: "#6b6b6b",
+    brightRed: "#ef7e86",
+    brightGreen: "#b4d89a",
+    brightYellow: "#e8c97c",
+    brightBlue: "#82c3f5",
+    brightMagenta: "#d79be8",
+    brightCyan: "#7fd0da",
+    brightWhite: "#f2f2f2"
+  };
+
+  function readInitialTheme() {
+    try {
+      var bridge = bridgeObject();
+      if (bridge && typeof bridge.getTheme === "function") {
+        var raw = bridge.getTheme();
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      }
+    } catch (error) {
+      /* 宿主未就绪时回落到内置深色主题 */
+    }
+    return FALLBACK_THEME;
+  }
+
+  function applyThemeBackground(theme) {
+    if (theme && theme.background) {
+      document.documentElement.style.setProperty("--vapor-term-bg", theme.background);
+    }
+  }
+
+  var currentTheme = readInitialTheme();
+  applyThemeBackground(currentTheme);
+
+  var term = new Terminal({
+    allowProposedApi: false,
+    allowTransparency: false,
+    altClickMovesCursor: false,
+    // 裸 LF 也按 CRLF 处理：换行一律回到第 0 列，再按 xterm 网格的固定列宽折行，
+    // 避免只下移不回列导致后续行接着上一行结束列继续画（阶梯状右移错乱）。
+    convertEol: true,
+    cursorBlink: false,
+    cursorStyle: "block",
+    disableStdin: false,
+    drawBoldTextInBrightColors: true,
+    fontFamily: 'ui-monospace, "Roboto Mono", "Cascadia Mono", "Droid Sans Mono", Menlo, Consolas, monospace',
+    fontSize: 12.5,
+    fontWeight: 400,
+    fontWeightBold: 700,
+    letterSpacing: 0,
+    lineHeight: 1.16,
+    minimumContrastRatio: 1,
+    scrollback: 800,
+    scrollOnUserInput: true,
+    tabStopWidth: 8,
+    theme: currentTheme
+  });
+
+  var fitAddon = new FitAddon.FitAddon();
+  term.loadAddon(fitAddon);
+
+  term.open(document.getElementById("terminal"));
+
+  // WebGL 加速渲染；设备不支持 / 上下文丢失时自动回退到 xterm 默认渲染器。
+  var webglAddon = null;
+  try {
+    webglAddon = new WebglAddon.WebglAddon();
+    webglAddon.onContextLoss(function () {
+      try { webglAddon.dispose(); } catch (error) {}
+      webglAddon = null;
+    });
+    term.loadAddon(webglAddon);
+  } catch (error) {
+    webglAddon = null;
+  }
+
+  term.onData(function (data) {
+    notifyData(toBase64(data));
+  });
+  term.onResize(function (size) {
+    notifyResize(size.cols, size.rows);
+  });
+
+  var fitTimer = 0;
+  var FIT_SETTLE_MS = 120;
+
+  function applyFit() {
+    var host = document.getElementById("terminal");
+    if (!host) return;
+    // WebView 首次加载时可能还是 0×0（AndroidView factory 里先 loadUrl 后测量），
+    // 这时 html/body 的 height:100% 会固化成 0，inset 撑不开容器，xterm 只能算出 1 行。
+    // 直接拿 window.innerWidth/innerHeight 写成显式像素，尺寸变化时再同步一次。
+    var width = window.innerWidth || document.documentElement.clientWidth || 0;
+    var height = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (width <= 0 || height <= 0) return;
+    host.style.width = width + "px";
+    host.style.height = height + "px";
+    try { fitAddon.fit(); } catch (error) {}
+  }
+
+  function scheduleFit() {
+    if (fitTimer) clearTimeout(fitTimer);
+    // 软键盘动画期间尺寸逐帧变化；停稳后再 fit，避免对 PTY 连续发 SIGWINCH。
+    fitTimer = setTimeout(function () {
+      fitTimer = 0;
+      applyFit();
+    }, FIT_SETTLE_MS);
+  }
+
+  window.addEventListener("resize", scheduleFit);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleFit);
+  }
+  if (window.ResizeObserver) {
+    new ResizeObserver(scheduleFit).observe(document.getElementById("terminal"));
+    new ResizeObserver(scheduleFit).observe(document.documentElement);
+  }
+
+  function modifierParam(ctrl, alt) {
+    return 1 + (alt ? 2 : 0) + (ctrl ? 4 : 0);
+  }
+
+  function cursorSequence(finalChar, ctrl, alt) {
+    var param = modifierParam(ctrl, alt);
+    if (param > 1) return "\x1b[1;" + param + finalChar;
+    var application = term.modes && term.modes.applicationCursorKeysMode;
+    return (application ? "\x1bO" : "\x1b[") + finalChar;
+  }
+
+  function tildeSequence(code, ctrl, alt) {
+    var param = modifierParam(ctrl, alt);
+    return param > 1 ? "\x1b[" + code + ";" + param + "~" : "\x1b[" + code + "~";
+  }
+
+  function emit(data) {
+    if (!data) return;
+    term.input(data, true);
+  }
+
+  function sendKey(name, ctrl, alt) {
+    var sequence = "";
+    switch (name) {
+      case "esc": sequence = alt ? "\x1b\x1b" : "\x1b"; break;
+      case "tab": sequence = alt ? "\x1b\t" : "\t"; break;
+      case "enter": sequence = alt ? "\x1b\r" : "\r"; break;
+      case "backspace": sequence = ctrl ? "\x08" : (alt ? "\x1b\x7f" : "\x7f"); break;
+      case "up": sequence = cursorSequence("A", ctrl, alt); break;
+      case "down": sequence = cursorSequence("B", ctrl, alt); break;
+      case "right": sequence = cursorSequence("C", ctrl, alt); break;
+      case "left": sequence = cursorSequence("D", ctrl, alt); break;
+      case "home": sequence = cursorSequence("H", ctrl, alt); break;
+      case "end": sequence = cursorSequence("F", ctrl, alt); break;
+      case "insert": sequence = tildeSequence(2, ctrl, alt); break;
+      case "delete": sequence = tildeSequence(3, ctrl, alt); break;
+      case "pgup": sequence = tildeSequence(5, ctrl, alt); break;
+      case "pgdn": sequence = tildeSequence(6, ctrl, alt); break;
+      default: break;
+    }
+    emit(sequence);
+  }
+
+  function sendText(value, ctrl, alt) {
+    if (!value) return;
+    var out = String(value);
+    if (ctrl) {
+      var mapped = "";
+      for (var i = 0; i < out.length; i++) {
+        mapped += String.fromCharCode(out.charCodeAt(i) & 0x1f);
+      }
+      out = mapped;
+    }
+    if (alt) out = "\x1b" + out;
+    emit(out);
+  }
+
+  window.vaporTerm = {
+    ready: function () {
+      notifyReady();
+    },
+    writeBase64: function (b64) {
+      if (b64) term.write(decodeBase64(b64));
+    },
+    writeTextBase64: function (b64) {
+      if (b64) term.write(decoder.decode(decodeBase64(b64)));
+    },
+    pasteBase64: function (b64) {
+      if (b64) term.paste(decoder.decode(decodeBase64(b64)));
+    },
+    clear: function () {
+      term.clear();
+    },
+    focus: function () {
+      term.focus();
+    },
+    blur: function () {
+      term.blur();
+    },
+    // 字号（sp）与行高倍数：终端设置面板 / 设置 → 能力 → 终端 调整后由原生侧实时下发；
+    // xterm 换字号会重新测量字符单元，这里紧接着 fit 一次，把列数 / 行数同步给 PTY。
+    setFontSize: function (size, lineHeight) {
+      var nextSize = Number(size);
+      var nextLineHeight = Number(lineHeight);
+      var changed = false;
+      if (isFinite(nextSize) && nextSize > 0 && term.options.fontSize !== nextSize) {
+        term.options.fontSize = nextSize;
+        changed = true;
+      }
+      if (isFinite(nextLineHeight) && nextLineHeight > 0 && term.options.lineHeight !== nextLineHeight) {
+        term.options.lineHeight = nextLineHeight;
+        changed = true;
+      }
+      if (changed) {
+        // 字号 / 行高连续拖动时不要每次变化都立刻 fit：用带防抖的 scheduleFit，
+        // 等停稳后只发一次列宽，避免 PTY 连续收到 SIGWINCH。
+        try { scheduleFit(); } catch (error) {}
+      }
+    },
+    // 切换终端配色（深浅模式 / 强调色变化时由原生侧实时下发）：更新 xterm 主题与页面底色。
+    setTheme: function (theme) {
+      if (!theme || typeof theme !== "object") return;
+      currentTheme = theme;
+      try {
+        term.options.theme = theme;
+      } catch (error) {}
+      applyThemeBackground(theme);
+    },
+    key: function (name, ctrl, alt) {
+      sendKey(name, ctrl, !!alt);
+    },
+    text: function (value, ctrl, alt) {
+      sendText(value, !!ctrl, !!alt);
+    },
+    getText: function () {
+      var buffer = term.buffer.active;
+      var rows = [];
+      for (var i = 0; i < buffer.length; i++) {
+        var line = buffer.getLine(i);
+        rows.push(line ? line.translateToString(true) : "");
+      }
+      return rows.join("\n").replace(/\s+$/, "");
+    }
+  };
+
+  applyFit();
+  requestAnimationFrame(function () { scheduleFit(); });
+  window.addEventListener("load", scheduleFit);
+  notifyReady();
+})();
+</script>
+</body>
+</html>

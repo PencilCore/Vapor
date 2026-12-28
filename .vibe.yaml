@@ -1,0 +1,37 @@
+vts: "0.1"
+
+app:
+  name: "Vapor"
+  description: "Android 上的开源 Phone Use 智能体：读屏、点按、本地设备工具、虚拟屏工作台、浏览器与终端，支持 MCP。"
+  version: "0.1.0"
+  intendedUse: "production"
+
+vibe:
+  aiAuthorship: "majority-ai"
+  humanOversight: "spot-checked"
+  tools:
+    - "Pi"
+  components:
+    backend: "majority-ai"
+    frontend: "majority-ai"
+    tests: "majority-ai"
+    infra: "majority-ai"
+    docs: "majority-ai"
+
+disclosure:
+  humanReviewed: false
+  securityReviewed: false
+  testing: "automated"
+  dataHandling: "sensitive"
+  knownLimitations:
+    - "脱敏规则只测过一部分，仍需完整测试。"
+    - "CI 只跑单元测试和 Debug 构建，不跑真机/端到端，也不发布 Release。"
+    - "尚未提供 Gradle 依赖锁文件与依赖漏洞审计（checkvibe 只支持 npm audit）。"
+    - "release 包目前使用 debug keystore 签名。"
+    - "部分能力（后台虚拟屏等）需要 Android 14+，低版本走降级路径。"
+    - "项目处于 Beta，功能和数据格式仍可能变动。"
+
+attestation:
+  by: "PencilCore"
+  date: "2026-12-21"
+  statement: "I attest this disclosure is accurate to the best of my knowledge."

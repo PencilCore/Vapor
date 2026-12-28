@@ -1,0 +1,29 @@
+# IDE / 本地环境
+*.iml
+.idea/
+.DS_Store
+local.properties
+
+# Gradle / Kotlin / 构建产物
+.gradle/
+.kotlin/
+build/
+/*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+/ui_*.jar
+
+# 本地调试日志、临时截图与验收目录
+*.log
+*.err
+/*.png
+/shots/
+/dev-tools/
+.agent-build*/
+.tmp-*/
+/eval/
+/probe/
+/linux-test/

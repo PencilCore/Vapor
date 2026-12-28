@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自适应图标默认底板：品牌蓝 #00B0FF（取自 design/logo-studio.html 的主色），白云 Logo 放在程序外（桌面/启动器/最近任务）始终带可见背景。
+     强调色为彩色时由 VaporAppIcon 切到 ic_launcher_<color> 对应底板；默认强调色（近白/无彩）回落本图标。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#00B0FF" />
+</shape>

@@ -1,0 +1,2394 @@
+package studio.unl.vapor
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import com.pencilcore.vapor.knowledge.KnowledgeBaseInfo
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Arrangement
+import android.os.Build
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+import studio.unl.vapor.ui.theme.VaporCorners
+import studio.unl.vapor.chat.ChatAttachment
+import studio.unl.vapor.chat.ChatGlyphs
+import studio.unl.vapor.chat.ChatMessageRow
+import studio.unl.vapor.chat.ChatMoreButton
+import studio.unl.vapor.chat.ChatQueueReducer
+import studio.unl.vapor.chat.ChatQueueStrip
+import studio.unl.vapor.chat.QueueRecall
+import studio.unl.vapor.chat.QueuedMessage
+import studio.unl.vapor.ui.components.InlineNoticeTone
+import studio.unl.vapor.ui.components.VaporBackButton
+import studio.unl.vapor.ui.components.VaporBar
+import studio.unl.vapor.ui.components.VaporButton
+import studio.unl.vapor.ui.components.VaporConfirmDialog
+import studio.unl.vapor.ui.components.VaporDropdownMenu
+import studio.unl.vapor.ui.components.VaporEffects
+import studio.unl.vapor.ui.components.VaporIcon
+import studio.unl.vapor.ui.components.VaporMenuItem
+import studio.unl.vapor.ui.components.VaporIconButton
+import studio.unl.vapor.ui.components.VaporIcons
+import studio.unl.vapor.ui.components.VaporInlineNotice
+import studio.unl.vapor.ui.components.VaporSheet
+import studio.unl.vapor.ui.components.VaporText
+import studio.unl.vapor.ui.components.VaporTextButton
+import studio.unl.vapor.ui.components.VaporTextField
+import studio.unl.vapor.ui.components.VaporTopScrim
+import studio.unl.vapor.ui.components.vaporEdgeBlur
+import studio.unl.vapor.ui.components.VaporLogo
+import studio.unl.vapor.ui.components.VaporLogoState
+import studio.unl.vapor.ui.components.vaporClickable
+import studio.unl.vapor.ui.components.vaporPressOverlay
+import studio.unl.vapor.ui.components.vaporPressScale
+import studio.unl.vapor.ui.components.rememberVaporInteractionSource
+import studio.unl.vapor.ui.components.rememberScreenBottomCornerRadiusPx
+import studio.unl.vapor.ui.theme.VaporColors
+import studio.unl.vapor.ui.theme.VaporMotion
+import studio.unl.vapor.ui.theme.VaporSize
+import studio.unl.vapor.ui.theme.VaporType
+import studio.unl.vapor.voice.ComposerVoiceButton
+import studio.unl.vapor.voice.VoiceCaptureStrip
+import studio.unl.vapor.voice.VoiceController
+import studio.unl.vapor.voice.VoiceFeedbackBanner
+import studio.unl.vapor.voice.VoiceModelSheet
+import studio.unl.vapor.voice.VoiceSpeakingStrip
+import studio.unl.vapor.voice.appendRecognizedText
+import studio.unl.vapor.work.ChatStickyState
+import studio.unl.vapor.work.LocalChatStickyState
+import studio.unl.vapor.work.PinnedHeaderOverlay
+import studio.unl.vapor.work.StickyBackdropFade
+import studio.unl.vapor.work.ToolStatus
+import studio.unl.vapor.workspace.WorkspaceScreen
+import studio.unl.vapor.workspace.WorkspaceSessions
+import studio.unl.vapor.home.HomeScreen
+import studio.unl.vapor.home.VirtualScreenPage
+import studio.unl.vapor.workspace.VaporPage
+import studio.unl.vapor.workspace.VaporPagerState
+import studio.unl.vapor.workspace.vaporPagerSwipe
+
+@Composable
+fun ChatScreen(
+    viewModel: ChatViewModel,
+    /** 三页横向翻页状态（虚拟屏页 / 对话页 / 工作台页），由 VaporApp 持有，跨设置等页面往返保持当前页。 */
+    pager: VaporPagerState,
+    /** 主界面（会话列表，没有虚拟屏）是否在最上层：true 时整页显示主界面；false 时显示 虚拟屏 ⇄ 对话页 ⇄ 工作台 翻页。 */
+    mainListOpen: Boolean,
+    onMainListOpenChange: (Boolean) -> Unit,
+    hapticSettings: HapticFeedbackSettings,
+    onOpenOrchestration: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenMemory: () -> Unit = {},
+) {
+    val conversationId = viewModel.currentConversationId
+    val items = viewModel.items
+    // 长会话分页窗口化：LazyColumn 只组合 / 测量 / 绘制最近窗口内的消息（默认最近 CHAT_WINDOW_INITIAL 条），
+    // 会话一长，整列消息（每条的工作过程、Markdown、代码块）的排版与绘制成本不再随总消息数线性膨胀；
+    // 更早的消息点列表顶部的「加载更早消息」按页（CHAT_WINDOW_PAGE 条）向前补进来。
+    // 窗口起点在打开会话（或首次超出初始窗口）时锁定，之后新消息追加不会把顶部正在看的旧消息顶出窗口。
+    var windowStartFixed by remember(conversationId) { mutableStateOf<Int?>(null) }
+    val windowStart = (windowStartFixed ?: (items.size - CHAT_WINDOW_INITIAL).coerceAtLeast(0))
+        .coerceIn(0, items.lastIndex.coerceAtLeast(0))
+    val windowHeaderCount = if (windowStart > 0) 1 else 0
+    // 最后一条消息在 LazyColumn 里的下标（「加载更早消息」行占 1 项）。
+    val tailLazyIndex = (items.lastIndex - windowStart + windowHeaderCount).coerceAtLeast(0)
+    LaunchedEffect(conversationId, items.size) {
+        if (windowStartFixed == null && items.size > CHAT_WINDOW_INITIAL) {
+            windowStartFixed = items.size - CHAT_WINDOW_INITIAL
+        }
+    }
+    // 每个会话各用一份滚动状态：切换对话时不沿用上一段对话的滚动位置。
+    val listStates = remember { mutableMapOf<String, LazyListState>() }
+    val listState = remember(conversationId) {
+        listStates.getOrPut(conversationId) {
+            // 首次打开就从窗口内最后一条消息开始排版，避免先停在对话顶部再跳到末尾。
+            LazyListState(firstVisibleItemIndex = tailLazyIndex)
+        }
+    }
+    // 点「加载更早消息」后要落到的全局消息下标：等窗口扩完再滚，落到新补进来那一页的第一条。
+    var pendingEarlierTarget by remember(conversationId) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(windowStart) {
+        val target = pendingEarlierTarget ?: return@LaunchedEffect
+        pendingEarlierTarget = null
+        val lazyIndex = (target - windowStart + (if (windowStart > 0) 1 else 0)).coerceAtLeast(0)
+        listState.scrollToItem(lazyIndex)
+        // 下标 > 0 时 scrollToItem 会把该项贴在列表视口最顶端（顶栏下面）；往回滚一个顶部内边距，
+        // 让它落在顶栏下沿刚好露出来，和正常滚动停在某条消息时的位置一致。
+        if (lazyIndex > 0) {
+            listState.scrollBy(-listState.layoutInfo.beforeContentPadding.toFloat())
+        }
+    }
+    var showModelSheet by remember { mutableStateOf(false) }
+    var showSessionTree by remember { mutableStateOf(false) }
+    // 对话页顶栏右上角「更多」二级菜单（收纳会话树 / 记忆库 / 编排 / 设置）。
+    var barMenuOpen by remember { mutableStateOf(false) }
+    // 从「当前模型看不到图片」弹窗进入模型面板时，默认按「视觉」能力筛选；平时打开不筛选。
+    var modelSheetVisionOnly by remember { mutableStateOf(false) }
+    // 离线语音模型弹层：highlight 记录从哪个入口进来（缺失的模型会在弹层里高亮并说明）。
+    var showVoiceSheet by remember { mutableStateOf(false) }
+    var voiceSheetHighlight by remember { mutableStateOf<String?>(null) }
+    val currentConversation = viewModel.conversations.firstOrNull { it.id == viewModel.currentConversationId }
+
+    // 模型输出跟字触感：监测当前流式 assistant 条目的正文增量，按设置节拍喂给马达。
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val streamHaptics = remember { AgentStreamHaptics(context) }
+    // 工作台（对话页向左滑进入）：会话宿主挂在 ChatViewModel 上，与 AI 的 browser_* 工具共用同一实例。
+    val workspaceSessions = viewModel.workspaceSessions
+    // 工作台面板放大进度（0~1）：驱动会话标题栏 / 顶部与底部遮罩同步渐隐。
+    val workspaceExpandProgress = remember { mutableFloatStateOf(0f) }
+    // 虚拟屏页槽位放大进度（0~1）：与工作台同款，放大时顶栏随进度渐隐，退出全屏再渐显。
+    val virtualExpandProgress = remember { mutableFloatStateOf(0f) }
+    // 只在阈值翻转时重组，避免逐帧刷新整页；逐帧渐隐交给 graphicsLayer 读进度。
+    // 虚拟屏页 / 工作台页各自维护展开进度：按当前停在哪一页取对应的那份。
+    val workspaceChromeHidden by remember {
+        derivedStateOf {
+            val expand = if (pager.progress.floatValue < 0.5f) virtualExpandProgress.floatValue else workspaceExpandProgress.floatValue
+            pager.fullscreenOpen && expand >= 0.999f
+        }
+    }
+    // 「Vapor 自身控制」的 vapor_navigate 触发的面板动作：模型面板 / 主界面（含旧 history 别名）/ 虚拟屏页 / 工作台 / 对话页 / 收起面板。
+    val vaporNavigation = viewModel.navigation
+    LaunchedEffect(vaporNavigation?.id) {
+        val nav = vaporNavigation ?: return@LaunchedEffect
+        when (nav.target) {
+            "model_sheet" -> {
+                modelSheetVisionOnly = false
+                showModelSheet = true
+                if (mainListOpen) {
+                    pager.jumpToChat()
+                    onMainListOpenChange(false)
+                } else {
+                    pager.openChat()
+                }
+                viewModel.consumeNavigation(nav.id)
+            }
+            "home", "history" -> {
+                showModelSheet = false
+                onMainListOpenChange(true)
+                viewModel.consumeNavigation(nav.id)
+            }
+            "virtual" -> {
+                showModelSheet = false
+                onMainListOpenChange(false)
+                pager.openVirtual()
+                viewModel.consumeNavigation(nav.id)
+            }
+            "workspace" -> {
+                showModelSheet = false
+                onMainListOpenChange(false)
+                pager.openWorkspace()
+                viewModel.consumeNavigation(nav.id)
+            }
+            "chat", "close_panels" -> {
+                showModelSheet = false
+                if (mainListOpen) {
+                    pager.jumpToChat()
+                    onMainListOpenChange(false)
+                } else {
+                    pager.openChat()
+                }
+                viewModel.consumeNavigation(nav.id)
+            }
+        }
+    }
+    var lastFedId by remember { mutableStateOf(-1L) }
+    var lastFedLength by remember { mutableStateOf(0) }
+    var wasRunning by remember { mutableStateOf(false) }
+    val streamingItem = items.lastOrNull { it.role == "assistant" && it.pending }
+    LaunchedEffect(streamingItem?.id, streamingItem?.text, hapticSettings) {
+        val id = streamingItem?.id ?: return@LaunchedEffect
+        val text = streamingItem.text
+        if (id != lastFedId) {
+            lastFedId = id
+            lastFedLength = 0
+        }
+        if (text.length > lastFedLength) {
+            streamHaptics.feed(text.substring(lastFedLength), hapticSettings)
+            lastFedLength = text.length
+        }
+    }
+    LaunchedEffect(viewModel.isRunning) {
+        if (viewModel.isRunning) {
+            wasRunning = true
+        } else if (wasRunning) {
+            wasRunning = false
+            streamHaptics.finish(hapticSettings)
+            streamHaptics.cancel()
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { streamHaptics.cancel() }
+    }
+
+    val idle = !viewModel.isRunning && !viewModel.compacting
+    var pendingDeleteItemId by remember { mutableStateOf<Long?>(null) }
+    var pendingRegenerateItemId by remember { mutableStateOf<Long?>(null) }
+    // 编辑已发出的用户消息：弹层确认后以新内容立即重新发送（原分支保留在会话树里）。
+    var pendingEditItemId by remember { mutableStateOf<Long?>(null) }
+    // 历史消息重试 / 重新生成：若后面还有轮次，先确认会删掉之后的对话；最新一轮直接重跑。
+    val requestRegenerate: (Long) -> Unit = { itemId ->
+        if (viewModel.laterTurnCount(itemId) > 0) {
+            pendingRegenerateItemId = itemId
+        } else {
+            viewModel.regenerateFrom(itemId)
+        }
+    }
+
+    // 智能跟随：流式输出增长时贴住最后一条消息的底部；用户上滑查看历史时立刻暂停跟随（可打断），
+    // 滑回底部或点「回到底部」悬浮按钮自动恢复；用户刚发出新消息时无论此前滚到哪里都回到底部。
+    var followTail by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    // 三页翻页状态持有翻页协程作用域；翻离对话页（虚拟屏页 / 工作台）或回到主界面时收起键盘并清焦点，避免输入法挡住其它页。
+    pager.scope = scope
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(pager.settledPage, mainListOpen) {
+        if (mainListOpen || pager.settledPage != VaporPage.CHAT) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+    // 系统返回键：虚拟屏页 / 工作台页（且没有全屏展开）翻回对话页；对话页返回主界面；主界面交给系统退出。
+    BackHandler(enabled = !mainListOpen && pager.settledPage == VaporPage.WORKSPACE && !pager.fullscreenOpen) {
+        pager.openChat()
+    }
+    BackHandler(enabled = !mainListOpen && pager.settledPage == VaporPage.VIRTUAL && !pager.fullscreenOpen) {
+        pager.openChat()
+    }
+    BackHandler(enabled = !mainListOpen && pager.settledPage == VaporPage.CHAT) {
+        onMainListOpenChange(true)
+    }
+    // 主界面 ⇄ 翻页层：1 = 翻页层（虚拟屏页 / 对话页 / 工作台页）在屏内，0 = 主界面（会话列表）在屏内。
+    // 顶栏是两者共用、钉在最上层的一条常驻栏（见下方常驻顶栏），进出对话时它原地不动；
+    // 只有顶栏以下的内容区做过渡：主界面轻轻缩小淡出，对话页从顶栏下沿自上而下展开并渐变显形。返回时按同一条曲线反向收回。
+    val mainReveal = remember { Animatable(if (mainListOpen) 0f else 1f) }
+    LaunchedEffect(mainListOpen) {
+        mainReveal.animateTo(
+            targetValue = if (mainListOpen) 0f else 1f,
+            animationSpec = tween(durationMillis = VaporMotion.DurationPage, easing = VaporMotion.Standard),
+        )
+    }
+    // 顶栏左侧 主界面 Vapor logo ⇄ 对话页返回键 的协同进度：0 = 主界面（logo 原大），1 = 对话页（返回键完全滑入）。
+    // 进对话：logo 原地缩小淡出，返回键和标题、副标题一起从左侧滑入；返回主界面：三者按同一条 cubic 曲线向左收回，logo 原地放大淡入。
+    // 时长 / 缓动与 AnimatedBarTitle 的标题滑动完全一致，保证「返回键和标题一起滑进来」。
+    val barNavProgress = remember { Animatable(if (mainListOpen) 0f else 1f) }
+    LaunchedEffect(mainListOpen) {
+        barNavProgress.animateTo(
+            targetValue = if (mainListOpen) 0f else 1f,
+            animationSpec = tween(durationMillis = BarNavTransitionMs, easing = VaporMotion.Standard),
+        )
+    }
+    // 从主界面点会话 / 新对话：翻页层直接落在对话页（不做页内翻页动画），再由主界面淡出、对话页展开。
+    val enterChatFromMain: () -> Unit = {
+        pager.jumpToChat()
+        onMainListOpenChange(false)
+    }
+    val draggingList by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(conversationId) {
+        followTail = true
+    }
+    // 新一轮启动（发送 / 重试 / 队列自动发送 / 插话）：无论之前滚到哪里，都回到底部展示等待与流式输出。
+    LaunchedEffect(viewModel.turnStartedTick) {
+        if (viewModel.turnStartedTick > 0) followTail = true
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.canScrollForward }.collect { canScroll ->
+            if (!canScroll) followTail = true
+        }
+    }
+    LaunchedEffect(listState, draggingList) {
+        if (draggingList) {
+            snapshotFlow { listState.canScrollForward }.collect { canScroll ->
+                if (canScroll) followTail = false
+            }
+        }
+    }
+    val lastItem = items.lastOrNull()
+    // 全屏 Logo 与抽屉头部 Logo 的动画状态：待机 AFK；运行中按 等待(轻柔呼吸) → 思考 → 搜索(工具运行) → 气泡呼吸(正文输出) 切换。
+    val logoState = vaporLogoStateOf(lastItem, viewModel.isRunning)
+    val contentTick = (lastItem?.let { it.text.length * 31 + it.thinking.length * 7 + it.tools.size * 3 } ?: 0) +
+        (if (lastItem?.pending == true) 1 else 0)
+    LaunchedEffect(listState, items.size, tailLazyIndex, lastItem?.role, contentTick, followTail) {
+        if (items.isEmpty()) return@LaunchedEffect
+        if (lastItem?.role == "user") followTail = true
+        // 手指拖动或惯性滑动期间绝不自动滚动，避免把用户正在进行的滚动拽回底部；
+        // 跟随时贴住最后一条消息的底部（长回答超过一屏也始终显示最新几行）。
+        if (followTail && !listState.isScrollInProgress) {
+            listState.scrollToTail(tailLazyIndex, animated = false)
+        }
+    }
+    // 用户向上翻看历史（跟随已暂停且下方还有内容）时，右下角给出快速回到底部的入口。
+    val showJumpToTail = items.isNotEmpty() && !followTail && listState.canScrollForward
+
+    val density = LocalDensity.current
+    val jumpTolerancePx = with(density) { 2.dp.roundToPx() }
+        // 悬浮「上一条信息」按钮是否可用：最顶部的可见消息还有上文可跳——当前消息只露出一半时可滚回它的开头；
+        // 若它已停在顶栏下沿的静止位置（消息开头正好露出），则跳到上一条消息。首条消息已停在开头时为 false。
+        val canJumpPrev by remember(listState, windowHeaderCount, jumpTolerancePx) {
+            derivedStateOf {
+                val info = listState.layoutInfo
+                val firstMsg = info.visibleItemsInfo.firstOrNull { it.index >= windowHeaderCount }
+                    ?: return@derivedStateOf false
+                val atRest = firstMsg.offset <= info.beforeContentPadding + jumpTolerancePx
+                if (atRest) firstMsg.index > windowHeaderCount else firstMsg.index >= windowHeaderCount
+            }
+        }
+        val statusTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
+        val navBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
+        // 工作过程摘要行吸顶参数：钳在顶栏下沿，摘要行自身上下留白对称 + 列表滚动信号（绘制阶段读取，不触发重组）。
+        val stickyState = remember(listState) {
+            ChatStickyState().apply {
+                scrollSignal = {
+                    listState.firstVisibleItemIndex.toLong() * 1_000_000L +
+                        listState.firstVisibleItemScrollOffset.toLong()
+                }
+                animateScrollBy = { deltaPx, spec ->
+                    listState.animateScrollBy(deltaPx, spec)
+                }
+            }
+        }
+        // 关闭模糊（手动禁用或省电模式自动禁用）时吸顶摘要行改用抠底+渐隐退路，上边距略微增大一点。
+        val stickyTopMargin = if (VaporEffects.blurEnabled) 0.dp else 6.dp
+        stickyState.pinTopPx = with(density) { (statusTopDp + VaporSize.BarHeight + stickyTopMargin).toPx() }
+        // 吸顶摘要行期间顶部模糊带的下边界（恒定：贴紧顶栏 → 摘要行底 → 再渐隐一段）。
+        val bandEndPx = stickyState.bandEndPx
+        val bandActive = bandEndPx > 0.5f && VaporEffects.blurEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        val bandBottomDp = with(density) { bandEndPx.toDp() }
+        // 吸顶期间把顶栏同一条渐变模糊延伸到摘要行底部再渐隐，不额外叠第二层模糊；
+        // 吸顶 / 取消吸顶时用短动画平滑过渡，避免模糊带和遮罩突然跳变。
+        val targetTopEdgeExtentDp = if (bandActive) {
+            bandBottomDp + StickyBackdropFade
+        } else {
+            statusTopDp + VaporSize.BarHeight + 12.dp
+        }
+        val topEdgeExtentDp by animateDpAsState(
+            targetValue = targetTopEdgeExtentDp,
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+            label = "sticky_top_edge_extent",
+        )
+        var bottomBarPx by remember { mutableIntStateOf(0) }
+        val bottomBarHeightDp = with(density) { bottomBarPx.toDp() }
+        val bottomFadeDp = (bottomBarHeightDp - navBottomDp).coerceAtLeast(0.dp)
+        // 底部渐隐/模糊带：从输入框背景约一半高度处到屏幕底部，固定高度，不随输入框内容伸缩缩放。
+        val bottomBlurHeightDp = navBottomDp + 72.dp
+        // 空会话（「有什么可以帮你」介绍页）：输入框搬到页面中央，底部不再保留输入区；发第一条消息后回到底部。
+        val introVisible = viewModel.restoreDone && items.isEmpty()
+        val bottomDockVisible = viewModel.restoreDone && items.isNotEmpty()
+
+        // ask_question 不再弹独立对话框：问题与选项作为一张上滑面板贴在聊天输入框上方，
+        // 自定义答案直接在主输入框里输入并发送。这里持有答题进度状态，供面板与输入框共享。
+        val pendingAsk = viewModel.pendingAskQuestion
+        val liveAskState = remember(pendingAsk?.id) { pendingAsk?.let { AskQuestionDraftState(it) } }
+        var lastAskState by remember { mutableStateOf<AskQuestionDraftState?>(null) }
+        LaunchedEffect(liveAskState) { if (liveAskState != null) lastAskState = liveAskState }
+        var askDraftResetKey by remember { mutableIntStateOf(0) }
+        val submitAskCustomAnswer: (String) -> Unit = { customText ->
+            val state = liveAskState
+            if (state != null) {
+                state.submitCustom(customText) { answers ->
+                    viewModel.submitAskQuestion(state.pendingId, answers)
+                }
+                askDraftResetKey += 1
+            }
+        }
+
+        val composerNotices: @Composable () -> Unit = {
+            val currentError = viewModel.error
+            if (currentError != null) {
+                VaporInlineNotice(
+                    text = currentError,
+                    modifier = Modifier.padding(horizontal = VaporSize.ChatBarPadding, vertical = 4.dp),
+                    tone = InlineNoticeTone.Error,
+                    onDismiss = { viewModel.dismissError() },
+                )
+            }
+            // 离线语音反馈（未下载模型 / 缺少麦克风权限 / 识别失败）：带「去下载」可一键打开模型弹层。
+            viewModel.voice.feedback?.let { voiceFeedback ->
+                VoiceFeedbackBanner(
+                    feedback = voiceFeedback,
+                    onAction = { modelId ->
+                        voiceSheetHighlight = modelId
+                        showVoiceSheet = true
+                    },
+                    onDismiss = { viewModel.voice.dismissFeedback() },
+                    horizontalPadding = VaporSize.ChatBarPadding,
+                )
+            }
+            if (viewModel.queuedMessages.isNotEmpty()) {
+                ChatQueueStrip(
+                    queued = viewModel.queuedMessages,
+                    running = viewModel.isRunning,
+                    onSteer = { viewModel.sendQueuedNow(it) },
+                    onRecall = { viewModel.recallQueued(it) },
+                    onRemove = { viewModel.removeQueued(it) },
+                    modifier = Modifier.padding(
+                        start = VaporSize.ChatBarPadding,
+                        end = VaporSize.ChatBarPadding,
+                        bottom = 6.dp,
+                    ),
+                )
+            }
+        }
+
+        val composerContent: @Composable () -> Unit = {
+            Composer(
+                settings = viewModel.settings,
+                running = viewModel.isRunning,
+                stats = viewModel.contextStats,
+                contextWindow = effectiveContextLength(viewModel.settings.activeModel),
+                compacting = viewModel.compacting,
+                canCompactContext = viewModel.items.isNotEmpty() && !viewModel.isRunning && !viewModel.compacting,
+                onCompactContext = { viewModel.compactCurrentContext() },
+                onSelectModel = { providerId, modelId -> viewModel.selectModel(providerId, modelId) },
+                onSelectEffort = { option -> viewModel.selectEffort(option.level.name) },
+                onOpenAllModels = { modelSheetVisionOnly = false; showModelSheet = true },
+                onSend = { viewModel.send(it) },
+                onSendInterrupt = { viewModel.sendInterrupting(it) },
+                onStop = { viewModel.stop() },
+                onOpenSettings = onOpenSettings,
+                attachments = viewModel.pendingAttachments,
+                attachmentBusy = viewModel.attachmentBusy,
+                onAttachUris = { uris -> viewModel.attachUris(uris) },
+                onRemoveAttachment = { id -> viewModel.removePendingAttachment(id) },
+                knowledgeEnabled = viewModel.settings.knowledge.enabled,
+                selectedKnowledgeBaseIds = viewModel.selectedKnowledgeBaseIds,
+                knowledgeRevision = viewModel.knowledgeRepository.revision.collectAsState().value,
+                loadKnowledgeBases = { viewModel.knowledgeRepository.listAllBases() },
+                onKnowledgeSelectionChange = { ids -> viewModel.setSelectedKnowledgeBases(ids) },
+                queued = viewModel.queuedMessages,
+                queueRecall = viewModel.queueRecall,
+                onConsumeQueueRecall = { viewModel.consumeQueueRecall() },
+                voice = viewModel.voice,
+                onOpenVoiceModels = { modelId ->
+                    voiceSheetHighlight = modelId
+                    showVoiceSheet = true
+                },
+                askQuestionActive = liveAskState != null,
+                askDraftResetKey = askDraftResetKey,
+                onSubmitAskText = submitAskCustomAnswer,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(VaporColors.Surface)
+                .imePadding(),
+        ) {
+            // 翻页层（虚拟屏页(0) ⇄ 对话页(1) ⇄ 工作台页(2)）：主界面在下面时整层收起不可见；
+            // 点主界面的会话时从顶部向下展开（纵向裁切随 mainReveal 增大 + 整体淡入 + 轻微自上落下），
+            // 不做横向推屏。clipToBounds 仍保留，避免主界面在屏内时虚拟屏槽位残影透出。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val reveal = mainReveal.value.coerceIn(0f, 1f)
+                        // 前段就淡入到不透明，纵向裁切继续向下展开，像一张面板从顶栏轻轻铺下来。
+                        alpha = (reveal / 0.55f).coerceIn(0f, 1f)
+                        translationY = -(1f - reveal) * 14.dp.toPx()
+                        clip = true
+                        shape = GenericShape { layerSize, _ ->
+                            addRect(
+                                Rect(
+                                    left = 0f,
+                                    top = 0f,
+                                    right = layerSize.width,
+                                    bottom = layerSize.height * reveal,
+                                )
+                            )
+                        }
+                    }
+                    .clipToBounds()
+                    .then(if (mainListOpen) Modifier else Modifier.vaporPagerSwipe(pager)),
+            ) {
+            // 虚拟屏页（第 0 页）：整页只有虚拟屏槽位；从对话页向右滑出，向左滑回对话页。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { translationX = -pager.progress.floatValue * size.width },
+            ) {
+                VirtualScreenPage(
+                    active = pager.settledPage == VaporPage.VIRTUAL,
+                    onFullscreenChange = { pager.fullscreenOpen = it },
+                    expandProgress = virtualExpandProgress,
+                )
+            }
+
+            // 对话页（第 1 页）：夹在虚拟屏页与工作台页之间，随翻页进度左右平移；向右滑出虚拟屏页，向左滑出进工作台。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 不钳制进度：拉过边界时的少量橡皮筋越界位移要真实画出来，松手由弹簧弹回。
+                    .graphicsLayer { translationX = (1f - pager.progress.floatValue) * size.width },
+            ) {
+            // 正文层铺满整屏：顶部做真实模糊（不做实色遮罩），半透明渐隐由 VaporTopScrim 叠加。
+            // 壁纸与页面底色不在这里画：全应用只有根容器那一份壁纸（VaporApp），聊天页 / 工作台页都保持透明叠在上面。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .vaporEdgeBlur(
+                        topExtent = topEdgeExtentDp,
+                        bottomExtent = if (bottomDockVisible) bottomBlurHeightDp else 0.dp,
+                        topRadius = VaporSize.EdgeBlurRadius,
+                        bottomRadius = VaporSize.EdgeBlurRadius,
+                        topMaxAlpha = 0f,
+                        bottomMaxAlpha = 0f,
+                    ),
+            ) {
+                // 等本地会话恢复完成再决定渲染欢迎页还是会话列表：恢复期间 conversations 还是空的，
+                // 若此时先渲染 EmptyStage，有上次会话的用户会看到欢迎页闪一下再被会话内容替换。
+                if (viewModel.restoreDone) {
+                    // 切换对话直接整段换成目标会话：不做交叉淡化 / 位移，也不保留旧会话的列表，
+                    // 旧会话的行随 key 一起销毁，不会和新会话的内容叠在同一屏上。
+                    key(conversationId) {
+                        if (introVisible) {
+                            IntroStage(
+                                playing = pager.settledPage == VaporPage.CHAT,
+                                onOpenHome = { pager.openVirtual() },
+                                onOpenWorkspace = { pager.openWorkspace() },
+                                personaSelector = { PersonaTopBarSelector(viewModel = viewModel) },
+                                banners = composerNotices,
+                                composer = composerContent,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = statusTopDp + VaporSize.BarHeight, bottom = navBottomDp),
+                            )
+                        } else {
+                            val lastUserIndex = items.indexOfLast { it.role == "user" }
+                            // 只把窗口内的消息交给 LazyColumn；items 是不可变列表，窗口或内容变化时重新切一份引用很便宜。
+                            val visibleItems = remember(items, windowStart) {
+                                if (windowStart == 0) items else items.subList(windowStart, items.size).toList()
+                            }
+                            CompositionLocalProvider(LocalChatStickyState provides stickyState) {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    state = listState,
+                                    contentPadding = PaddingValues(
+                                        start = VaporSize.ChatContentPadding,
+                                        end = VaporSize.ChatContentPadding,
+                                        // 顶部留出状态栏 + 顶栏，底部留出输入区：首尾内容不被栏遮住。
+                                        top = statusTopDp + VaporSize.BarHeight + 12.dp,
+                                        bottom = bottomBarHeightDp + 12.dp,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    // 窗口外还有更早的消息：列表最顶部放一行无背景的居中「加载更早消息」。
+                                    if (windowHeaderCount > 0) {
+                                        item(key = "chat-load-earlier", contentType = "chat-load-earlier") {
+                                            ChatMoreButton(
+                                                text = "加载更早消息",
+                                                onClick = {
+                                                    val delta = windowStart.coerceAtMost(CHAT_WINDOW_PAGE)
+                                                    val newStart = windowStart - delta
+                                                    // 窗口扩一页后，把视图落到新补进来那一页的第一条（滚动在 LaunchedEffect 里做）。
+                                                    pendingEarlierTarget = newStart
+                                                    windowStartFixed = newStart
+                                                },
+                                            )
+                                        }
+                                    }
+                                    itemsIndexed(visibleItems, key = { _, item -> item.id }) { index, item ->
+                                        val globalIndex = windowStart + index
+                                        ChatMessageRow(
+                                            item = item,
+                                            latestTurn = globalIndex >= lastUserIndex,
+                                            idle = idle,
+                                            suppressWaiting = globalIndex > 0 && items[globalIndex - 1].notice?.retrying == true,
+                                            onRetry = requestRegenerate,
+                                            onContinue = { viewModel.continueLastTurn(item.id) },
+                                            onRegenerate = requestRegenerate,
+                                            onEdit = { pendingEditItemId = it },
+                                            onDeleteTurn = { pendingDeleteItemId = it },
+                                            onSpeak = { text -> viewModel.toggleSpeak(text) },
+                                            speakingPreview = viewModel.voice.speakingPreview.takeIf { viewModel.voice.speaking },
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = tween(VaporMotion.DurationEnter, easing = VaporMotion.Decelerate),
+                                                placementSpec = tween(VaporMotion.DurationPage, easing = VaporMotion.Standard),
+                                                fadeOutSpec = tween(VaporMotion.DurationControl),
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 翻看历史时的悬浮按钮组（圆角矩形，与顶栏「更多」菜单统一形状）：仅在用户上翻查看历史时出现在输入区右上方。
+            // ↑「上一条信息」：一条一条往上跳，每次把上一条消息滚到顶栏下沿（当前消息只露出一半时先回到它的开头）；
+            // ↓「回到底部」：平滑滚回最新消息并恢复跟随。
+            AnimatedVisibility(
+                visible = showJumpToTail,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = VaporSize.ChatBarPadding, bottom = bottomBarHeightDp + 12.dp),
+                enter = fadeIn(tween(VaporMotion.DurationSymbol)) +
+                    scaleIn(tween(VaporMotion.DurationSymbol), initialScale = 0.86f),
+                exit = fadeOut(tween(VaporMotion.DurationControl)) +
+                    scaleOut(tween(VaporMotion.DurationControl), targetScale = 0.86f),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val upInteraction = rememberVaporInteractionSource()
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .graphicsLayer { alpha = if (canJumpPrev) 1f else 0.38f }
+                            .clip(VaporCorners.Floating)
+                            .background(VaporColors.SurfaceContainerHighest)
+                            .border(1.dp, VaporColors.OutlineVariant, VaporCorners.Floating)
+                            .then(Modifier.vaporPressOverlay(upInteraction, canJumpPrev))
+                            .vaporClickable(upInteraction, canJumpPrev) {
+                                val info = listState.layoutInfo
+                                val firstMsg = info.visibleItemsInfo.firstOrNull { it.index >= windowHeaderCount }
+                                    ?: return@vaporClickable
+                                val atRest = firstMsg.offset <= info.beforeContentPadding + jumpTolerancePx
+                                val target = if (atRest) firstMsg.index - 1 else firstMsg.index
+                                if (target < windowHeaderCount) return@vaporClickable
+                                followTail = false
+                                scope.launch {
+                                    listState.scrollToMessageTop(target, animated = true)
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        VaporIcon(
+                            imageVector = ChatGlyphs.ArrowUp,
+                            contentDescription = "上一条信息",
+                            modifier = Modifier.size(24.dp),
+                            tint = VaporColors.OnSurface,
+                        )
+                    }
+                    val jumpInteraction = rememberVaporInteractionSource()
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(VaporCorners.Floating)
+                            .background(VaporColors.SurfaceContainerHighest)
+                            .border(1.dp, VaporColors.OutlineVariant, VaporCorners.Floating)
+                            .vaporPressOverlay(jumpInteraction)
+                            .vaporClickable(jumpInteraction) {
+                                // 目标是窗口内最后一条消息的 LazyColumn 下标（「加载更早消息」行可能占了第 0 项）。
+                                val target = tailLazyIndex
+                                if (target < 0) return@vaporClickable
+                                scope.launch {
+                                    listState.scrollToTail(target, animated = true)
+                                    followTail = true
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        VaporIcon(
+                            imageVector = ChatGlyphs.ArrowDown,
+                            contentDescription = "回到底部",
+                            modifier = Modifier.size(24.dp),
+                            tint = VaporColors.OnSurface,
+                        )
+                    }
+                }
+            }
+
+            // 底部输入区仅在有消息时出现；空会话的介绍页把输入框搬到页面中央（见 IntroStage）。
+            if (bottomDockVisible) {
+                // 底部渐隐遮罩：与顶部同款半透明渐隐（配合正文层底部真实模糊），从输入框背景约一半高度处开始，到屏幕底部 80% 透明底。
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(if (VaporEffects.blurEnabled) bottomBlurHeightDp else navBottomDp + 56.dp)
+                        .background(
+                            if (VaporEffects.blurEnabled) {
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    1f to VaporColors.SurfaceOpaque.copy(alpha = 0.90f),
+                                )
+                            } else {
+                                // 禁用模糊时不做整块实心：仅在输入框底部到屏幕底部之间保留一小段黑色渐变过渡。
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.15f to VaporColors.SurfaceOpaque.copy(alpha = 0.30f),
+                                    0.4f to VaporColors.SurfaceOpaque.copy(alpha = 0.68f),
+                                    0.7f to VaporColors.SurfaceOpaque.copy(alpha = 0.94f),
+                                    1f to VaporColors.SurfaceOpaque,
+                                )
+                            }
+                        ),
+                )
+
+                // 底部输入区：背景透明、浮在正文层上；底色由底部渐隐遮罩过渡到实底。
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onSizeChanged { bottomBarPx = it.height }
+                        .navigationBarsPadding(),
+                ) {
+                    // ask_question：答题面板从输入框上方上滑展开，贴着聊天输入框；不再弹独立对话框。
+                    AnimatedVisibility(
+                        visible = pendingAsk != null,
+                        enter = slideInVertically(
+                            initialOffsetY = { it / 2 },
+                            animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        ) + expandVertically(
+                            expandFrom = Alignment.Bottom,
+                            animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        ) + fadeIn(tween(200)),
+                        exit = slideOutVertically(
+                            targetOffsetY = { it / 2 },
+                            animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        ) + shrinkVertically(
+                            shrinkTowards = Alignment.Bottom,
+                            animationSpec = tween(200, easing = FastOutSlowInEasing),
+                        ) + fadeOut(tween(140)),
+                    ) {
+                        val panelState = liveAskState ?: lastAskState
+                        if (panelState != null) {
+                            val fromTitle = pendingAsk
+                                ?.takeIf { it.convId != viewModel.currentConversationId }
+                                ?.let { ask -> viewModel.conversations.firstOrNull { it.id == ask.convId }?.title }
+                            AskQuestionPanel(
+                                state = panelState,
+                                fromConversationTitle = fromTitle,
+                                onSelectOption = { label -> liveAskState?.toggleOption(label) },
+                                onSubmitSelected = {
+                                    val state = liveAskState
+                                    if (state != null) {
+                                        state.submitSelected { answers ->
+                                            viewModel.submitAskQuestion(state.pendingId, answers)
+                                        }
+                                        askDraftResetKey += 1
+                                    }
+                                },
+                                onBack = { liveAskState?.goBack() },
+                                onSkip = {
+                                    pendingAsk?.let { viewModel.skipAskQuestion(it.id) }
+                                    askDraftResetKey += 1
+                                },
+                            )
+                        }
+                    }
+                    composerNotices()
+                    composerContent()
+                }
+            }
+            }
+
+            // 工作台页（第 2 页）：同一会话标题下的第二页，始终留在组合里随翻页进度从右侧平移进场；
+            // 页面常驻让 WebView 不会被拆掉重建，浏览器标签与终端会话都保持现场。
+            // 页面本身完全透明：壁纸（根容器唯一一份）和页面底色（本组件根 Box 一层 Surface）
+            // 都不随翻页重绘、平移，翻页时只有内容在动。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 不钳制进度：与聊天页一起体现橡皮筋越界位移。
+                    .graphicsLayer { translationX = (2f - pager.progress.floatValue) * size.width },
+            ) {
+                Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // 顶部真实模糊（不做实色遮罩），半透明渐隐由 VaporTopScrim 叠加；全屏面板自带界面，不再模糊。
+                    .then(
+                        if (pager.fullscreenOpen) {
+                            Modifier
+                        } else {
+                            Modifier.vaporEdgeBlur(
+                                topExtent = statusTopDp + VaporSize.BarHeight + 12.dp,
+                                bottomExtent = navBottomDp + 44.dp,
+                                topRadius = VaporSize.EdgeBlurRadius,
+                                bottomRadius = VaporSize.EdgeBlurRadius,
+                                topMaxAlpha = 0f,
+                                bottomMaxAlpha = 0f,
+                            )
+                        },
+                    ),
+            ) {
+                // 按当前对话的工作台会话重建工作台 UI：切换对话时两个会话的浏览器 / 终端互不串台。
+                    key(workspaceSessions) {
+                        WorkspaceScreen(
+                            sessions = workspaceSessions,
+                            modifier = Modifier.fillMaxSize(),
+                            onFullscreenChange = { pager.fullscreenOpen = it },
+                            expandProgress = workspaceExpandProgress,
+                            onSendElementToModel = { text -> viewModel.send(text) },
+                            agentActive = viewModel.isRunning,
+                        )
+                    }
+                    // 工作台页底部不铺黑色渐隐遮罩：预览下方直接露出壁纸，避免屏幕底部出现一条黑条。
+                }
+            }
+
+            // 会话标题栏与顶部遮罩已上移为根容器最上层的「常驻顶栏」：主界面与三页翻页共用同一条，不随本层位移 / 裁切 / 淡入。
+
+            // 会话树全屏页：盖在聊天页与标题栏之上，按当前会话的完整消息树渲染。
+            if (showSessionTree) {
+                val treeConversation = currentConversation
+                if (treeConversation != null) {
+                    SessionTreeScreen(
+                        conversation = treeConversation,
+                        busy = viewModel.isRunning || viewModel.compacting,
+                        onDismiss = { showSessionTree = false },
+                        onJump = { nodeId -> viewModel.jumpToBranch(nodeId) },
+                        onFork = { nodeId -> viewModel.forkToNewConversation(nodeId) },
+                    )
+                } else {
+                    showSessionTree = false
+                }
+            }
+            }
+
+            // 主界面（会话列表，没有虚拟屏）：对话页顶栏左上角返回这里；点某个对话 / 新对话再进对话页。
+            // 进入对话时不再向左滑出，而是原地轻微缩小（约 2.5%）并快速淡出，把舞台让给从顶部展开的对话页。
+            // 淡出结束后整层移出组合；淡出途中也拦截触摸，避免隐形的会话列表继续吃掉对话页里的点击。
+            val mainLayerPresent by remember(mainListOpen) {
+                derivedStateOf { mainListOpen || mainReveal.value < 0.999f }
+            }
+            if (mainLayerPresent) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (mainListOpen) {
+                            Modifier
+                        } else {
+                            Modifier.pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    .graphicsLayer {
+                        val reveal = mainReveal.value.coerceIn(0f, 1f)
+                        alpha = (1f - reveal / 0.72f).coerceIn(0f, 1f)
+                        val scale = 1f - 0.025f * reveal
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = -10.dp.toPx() * reveal
+                    },
+            ) {
+                HomeScreen(
+                    conversations = viewModel.conversations,
+                    folders = viewModel.folders,
+                    currentConversationId = viewModel.currentConversationId,
+                    runningConversationIds = viewModel.runningConversationIds,
+                    active = mainListOpen,
+                    onNewConversation = {
+                        viewModel.newConversation()
+                        enterChatFromMain()
+                    },
+                    onConversationSelected = { conversation, _ ->
+                        viewModel.selectConversation(conversation.id)
+                        enterChatFromMain()
+                    },
+                    onConversationTogglePin = { conversation -> viewModel.togglePinConversation(conversation.id) },
+                    onConversationRename = { conversation, title -> viewModel.renameConversation(conversation.id, title) },
+                    onConversationDelete = { conversation -> viewModel.deleteConversation(conversation.id) },
+                    onConversationsDelete = { list -> viewModel.deleteConversations(list.map { it.id }) },
+                    onConversationMoveToFolder = { conversation, folderId ->
+                        viewModel.moveConversationToFolder(conversation.id, folderId)
+                    },
+                    onFolderCreate = { name -> viewModel.createFolder(name) },
+                    onFolderRename = { folder, name -> viewModel.renameFolder(folder.id, name) },
+                    onFolderDelete = { folder -> viewModel.deleteFolder(folder.id) },
+                    onOpenSettings = onOpenSettings,
+                    conversationsLoaded = viewModel.restoreDone,
+                )
+            }
+            }
+
+            // 常驻顶栏：主界面与三页翻页共用同一条，钉在根容器最上层——不参与转场位移 / 缩放 / 裁切 / 淡入，永远原地不动；
+            // 进出对话时只有顶栏以下的内容区过渡，顶栏里只做标题切换（旧标题向右渐隐、新标题划入）。
+            // 面板 / 虚拟屏槽位放大展开时整条收起，让全屏内容盖住整屏。
+            // 会话树全屏页盖在翻页层之上，此时整条常驻顶栏让位（由会话树自己的顶栏接管）。
+            if ((mainListOpen || !workspaceChromeHidden) && !showSessionTree) {
+                val titleBottom = statusTopDp + VaporSize.BarHeight
+                val scrimBlur = VaporEffects.blurEnabled
+                // 吸顶时顶部渐变随正文模糊带一起向下延伸；主界面不参与吸顶，固定普通渐变。
+                val scrimBarBottom = (topEdgeExtentDp - 12.dp).coerceAtLeast(titleBottom)
+                val scrimTotal = scrimBarBottom + 12.dp
+                val upperAlpha = if (mainListOpen) {
+                    0.12f
+                } else {
+                    0.90f - 0.78f * (titleBottom.value / scrimBarBottom.value.coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+                }
+                val lowerScrimHeight = if (mainListOpen) 0.dp else (scrimTotal - titleBottom).coerceAtLeast(0.dp)
+                val chromeFade = Modifier.graphicsLayer {
+                    alpha = if (mainListOpen) {
+                        1f
+                    } else if (pager.fullscreenOpen) {
+                        val expand = if (pager.progress.floatValue < 0.5f) virtualExpandProgress.floatValue else workspaceExpandProgress.floatValue
+                        (1f - expand).coerceIn(0f, 1f)
+                    } else {
+                        1f
+                    }
+                }
+                if (!mainListOpen) {
+                    // 吸顶的工作过程摘要行与下方延伸渐变属于对话页内容：随翻页层一起淡入，不跟顶栏常驻层抢位。
+                    val stickyFadeIn = Modifier.graphicsLayer { alpha = mainReveal.value.coerceIn(0f, 1f) }
+                    if (scrimBlur && lowerScrimHeight > 0.dp) {
+                        val holdStop = ((scrimBarBottom - titleBottom).value / lowerScrimHeight.value.coerceAtLeast(0.001f)).coerceIn(0f, 0.999f)
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .offset(y = titleBottom)
+                                .fillMaxWidth()
+                                .height(lowerScrimHeight)
+                                .then(chromeFade)
+                                .then(stickyFadeIn)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to VaporColors.SurfaceOpaque.copy(alpha = upperAlpha),
+                                        holdStop to VaporColors.SurfaceOpaque.copy(alpha = 0.12f),
+                                        1f to Color.Transparent,
+                                    ),
+                                ),
+                        )
+                    }
+                    Box(modifier = Modifier.align(Alignment.TopStart).then(stickyFadeIn)) {
+                        PinnedHeaderOverlay(
+                            stickyState = stickyState,
+                            chatPageProgress = { pager.progress.floatValue },
+                        )
+                    }
+                }
+                // 顶栏背底：顶端实色向栏底渐隐（吸顶时栏底 alpha 与下方延伸段衔接），主界面 / 对话页 / 进出过渡中都是同一块。
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .height(titleBottom)
+                        .then(chromeFade)
+                        .background(
+                            if (scrimBlur) {
+                                Brush.verticalGradient(
+                                    0f to VaporColors.SurfaceOpaque.copy(alpha = 0.90f),
+                                    1f to VaporColors.SurfaceOpaque.copy(alpha = upperAlpha),
+                                )
+                            } else {
+                                SolidColor(VaporColors.SurfaceOpaque)
+                            },
+                        ),
+                )
+                val activeModelLabel = viewModel.settings.activeModel?.title?.ifBlank { "未配置模型" } ?: "未配置模型"
+                // 主界面顶栏只留左侧 Vapor logo（不要标题、不要模型副标题）；对话页显示当前会话标题 +「Vapor · 模型」副标题。
+                val barTitle = if (mainListOpen) "" else currentConversation?.title ?: "Vapor"
+                VaporBar(
+                    title = barTitle,
+                    // 副标题改由 subtitleContent 画：和返回键、标题共用 barNavProgress，一起滑入滑出。
+                    subtitle = null,
+                    subtitleContent = {
+                        AnimatedBarSubtitle(
+                            text = "Vapor · $activeModelLabel",
+                            progress = { barNavProgress.value },
+                        )
+                    },
+                    modifier = Modifier.align(Alignment.TopStart).then(chromeFade),
+                    // 左侧 48dp 槽位：主界面是纯 Vapor logo（不是按钮）；进对话时 logo 在原地缩小淡出，
+                    // 返回键从左侧滑入（与标题、副标题同步）；退回主界面时反向：返回键向左收回，logo 原地放大淡入。
+                    leading = {
+                        val leadSlidePx = with(LocalDensity.current) { BarNavSlideDp.toPx() }
+                        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            // 停在对话页时彻底移除 logo，不空转 logo 动画；停在主界面时彻底移除返回键。
+                            val showLogo by remember { derivedStateOf { barNavProgress.value < 0.999f } }
+                            val showBack by remember { derivedStateOf { barNavProgress.value > 0.001f } }
+                            if (showLogo) {
+                                VaporLogo(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .graphicsLayer {
+                                            val p = barNavProgress.value.coerceIn(0f, 1f)
+                                            val s = 1f - 0.78f * p
+                                            scaleX = s
+                                            scaleY = s
+                                            alpha = (1f - p * 1.3f).coerceIn(0f, 1f)
+                                        },
+                                    state = logoState,
+                                    playing = true,
+                                    contentDescription = "Vapor",
+                                )
+                            }
+                            if (showBack) {
+                                VaporBackButton(
+                                    onClick = { if (!mainListOpen) onMainListOpenChange(true) },
+                                    modifier = Modifier.graphicsLayer {
+                                        val p = barNavProgress.value.coerceIn(0f, 1f)
+                                        translationX = -(1f - p) * leadSlidePx
+                                        alpha = p
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    titleContent = { AnimatedBarTitle(title = barTitle) },
+                    // 顶栏正中央：当前人格（纯文字 + 向下折角箭头），主界面与对话页共用、位置固定；标题按它实测宽度自动让位。
+                    // 主界面（会话列表）改的是「下一次新对话」的待选人格；对话页里改的是当前会话绑定。
+                    // 新对话首屏（空会话）不把人格放顶栏：人格挪到聊天框正上方（见 IntroStage 的 personaSelector）；其余页面仍在顶栏居中。
+                    centerContent = if (!mainListOpen && introVisible) {
+                        null
+                    } else {
+                        { PersonaTopBarSelector(viewModel = viewModel, forNextConversation = mainListOpen) }
+                    },
+                    actions = {
+                        if (mainListOpen) {
+                            // 主界面顶栏右侧只留设置入口（底部浮条里也有设置）。
+                            VaporIconButton(
+                                icon = VaporIcons.Settings,
+                                contentDescription = "设置",
+                                onClick = onOpenSettings,
+                            )
+                        } else {
+                            // 对话页右上角收纳成一个「更多」二级菜单：会话树 / 记忆库 / 编排 / 设置。
+                            Box {
+                                VaporIconButton(
+                                    icon = VaporIcons.More,
+                                    contentDescription = "更多",
+                                    onClick = { barMenuOpen = true },
+                                )
+                                VaporDropdownMenu(
+                                    expanded = barMenuOpen,
+                                    onDismissRequest = { barMenuOpen = false },
+                                    // 菜单（220dp 宽）落在更多按钮正下方并右对齐，不盖住入口按钮。
+                                    offset = with(LocalDensity.current) {
+                                        IntOffset(x = (-172).dp.roundToPx(), y = 52.dp.roundToPx())
+                                    },
+                                ) {
+                                    VaporMenuItem(
+                                        text = "会话树",
+                                        onClick = {
+                                            barMenuOpen = false
+                                            showSessionTree = true
+                                        },
+                                    )
+                                    VaporMenuItem(
+                                        text = "记忆库",
+                                        onClick = {
+                                            barMenuOpen = false
+                                            onOpenMemory()
+                                        },
+                                    )
+                                    VaporMenuItem(
+                                        text = "编排",
+                                        onClick = {
+                                            barMenuOpen = false
+                                            onOpenOrchestration()
+                                        },
+                                    )
+                                    VaporMenuItem(
+                                        text = "设置",
+                                        onClick = {
+                                            barMenuOpen = false
+                                            onOpenSettings()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+    ApprovalDialog(viewModel)
+
+    // 当前模型没有「视觉」标签却带了图片：拦下发送并引导切到带「视觉」的模型（附件原样保留）。
+    viewModel.visionBlock?.let { modelName ->
+        VaporConfirmDialog(
+            title = "当前模型看不到图片",
+            message = "「$modelName」没有标注「视觉」能力，发送的图片会被模型忽略。请切换到带「视觉」标记的模型，再点发送。",
+            confirmText = "选择视觉模型",
+            dismissText = "取消",
+            onConfirm = {
+                viewModel.dismissVisionBlock()
+                modelSheetVisionOnly = true
+                showModelSheet = true
+            },
+            onDismiss = { viewModel.dismissVisionBlock() },
+        )
+    }
+
+    pendingRegenerateItemId?.let { target ->
+        val later = viewModel.laterTurnCount(target)
+        VaporConfirmDialog(
+            title = "重新生成回复？",
+            message = if (later > 0) {
+                "将从这条消息重新生成；原来的后续 $later 轮回复会保留为另一条分支，可在会话树里切换。"
+            } else {
+                "将重新生成这一轮的回复；原回复会保留为另一条分支，可在会话树里切换。"
+            },
+            confirmText = "重新生成",
+            dismissText = "取消",
+            danger = false,
+            onConfirm = {
+                pendingRegenerateItemId = null
+                viewModel.regenerateFrom(target)
+            },
+            onDismiss = { pendingRegenerateItemId = null },
+        )
+    }
+
+    // 编辑消息弹层：目标消息已不存在（如切换了会话）时自动收起，避免留下失效状态。
+    val editTarget = pendingEditItemId?.let { id -> items.firstOrNull { it.id == id && it.role == "user" } }
+    if (pendingEditItemId != null && editTarget == null) {
+        LaunchedEffect(pendingEditItemId) { pendingEditItemId = null }
+    }
+    if (editTarget != null) {
+        EditMessageDialog(
+            initialText = editTarget.text,
+            hasAttachments = editTarget.attachments.isNotEmpty(),
+            laterTurns = viewModel.laterTurnCount(editTarget.id),
+            onConfirm = { text ->
+                pendingEditItemId = null
+                viewModel.editUserMessage(editTarget.id, text)
+            },
+            onDismiss = { pendingEditItemId = null },
+        )
+    }
+
+    pendingDeleteItemId?.let { target ->
+        val later = viewModel.laterTurnCount(target)
+        VaporConfirmDialog(
+            title = if (later > 0) "删除对话？" else "删除本轮对话？",
+            message = if (later > 0) {
+                "这条消息及之后 ${later + 1} 轮对话将被删除，模型上下文也会回退到这一轮之前。"
+            } else {
+                "这条用户消息和本轮的回复、通知会一起移除，模型上下文也会回退到这一轮之前。"
+            },
+            confirmText = "删除",
+            dismissText = "取消",
+            danger = true,
+            onConfirm = {
+                pendingDeleteItemId = null
+                viewModel.deleteTurnFrom(target)
+            },
+            onDismiss = { pendingDeleteItemId = null },
+        )
+    }
+
+    if (showModelSheet) {
+        AgentModelSheet(
+            settings = viewModel.settings,
+            onSelectModel = { providerId, modelId -> viewModel.selectModel(providerId, modelId) },
+            onOpenProviders = {
+                showModelSheet = false
+                modelSheetVisionOnly = false
+                onOpenSettings()
+            },
+            onDismiss = {
+                showModelSheet = false
+                modelSheetVisionOnly = false
+            },
+            initialCapabilityFilter = if (modelSheetVisionOnly) setOf(ModelCapabilities.VISION) else emptySet(),
+        )
+    }
+
+    if (showVoiceSheet) {
+        VoiceModelSheet(
+            voice = viewModel.voice,
+            highlightModelId = voiceSheetHighlight,
+            onDismiss = {
+                showVoiceSheet = false
+                voiceSheetHighlight = null
+            },
+        )
+    }
+}
+
+/**
+ * 编辑已发出的用户消息：多行编辑框 + 「保存并重试」，确认后以修改后的内容立即重新提问；
+ * 原消息及其后续回复保留为另一条分支，可在会话树里切换。
+ */
+@Composable
+private fun EditMessageDialog(
+    initialText: String,
+    hasAttachments: Boolean,
+    laterTurns: Int,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by remember { mutableStateOf(initialText) }
+    val canConfirm = value.isNotBlank() || hasAttachments
+    VaporSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            VaporText(
+                text = "编辑消息",
+                style = VaporType.SheetTitle,
+                maxLines = 1,
+            )
+            VaporTextField(
+                value = value,
+                onValueChange = { value = it },
+                modifier = Modifier.padding(top = 10.dp),
+                placeholder = "输入消息内容",
+                singleLine = false,
+                minLines = 3,
+                maxLines = 8,
+                textStyle = VaporType.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = VaporColors.OnSurface),
+                placeholderStyle = VaporType.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = VaporColors.Placeholder),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                containerColor = VaporColors.ComposerSurface,
+                showBorder = false,
+            )
+            VaporText(
+                text = if (laterTurns > 0) {
+                    "保存后立即以修改后的内容重新提问；后面的 $laterTurns 轮对话会保留为另一条分支，可在会话树里切换。"
+                } else {
+                    "保存后立即以修改后的内容重新提问；原回复会保留为另一条分支，可在会话树里切换。"
+                },
+                modifier = Modifier.padding(top = 8.dp),
+                style = VaporType.BodySmall.copy(fontSize = 14.sp, lineHeight = 21.sp),
+                color = VaporColors.OnSurfaceVariant,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            VaporTextButton(text = "取消", onClick = onDismiss)
+            VaporTextButton(
+                text = "保存并重试",
+                onClick = { onConfirm(value) },
+                enabled = canConfirm,
+            )
+        }
+    }
+}
+
+private val IntroPeekLogoSize = 96.dp
+// 输入框卡片上沿到区块顶部的距离：Composer 自带 10dp 上外边距，所以卡片实际上沿在 59 + 10 = 69dp。
+// 96dp 的 Logo 绕两眼连线中点顺时针旋转时，双眼任何角度都留在框沿之上，云朵下半部则压在输入框后面，
+// 形成趴在框沿探出半个身子、还慢慢打转的效果。
+private val IntroPeekStripHeight = 59.dp
+// Logo 内眼球在 1000×1000 视口坐标里的上移量：负 y = 往上看。
+private const val IntroPeekGazeUp = -38f
+// 外圈云朵缓缓顺时针转一圈的时长（秒）；眼睛通过反向补偿保持正立不动。
+private const val IntroPeekSpinSeconds = 28f
+
+/**
+ * 空会话介绍页：页面中央是一只输入框，顶部框沿趴着露出半个身子的 Vapor Logo，
+ * 左右两侧各有一枚方角半括号箭头，分别通往「虚拟屏」与「工作台」。
+ */
+@Composable
+private fun IntroStage(
+    playing: Boolean,
+    onOpenHome: () -> Unit,
+    onOpenWorkspace: () -> Unit,
+    personaSelector: @Composable () -> Unit,
+    banners: @Composable () -> Unit,
+    composer: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            banners()
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // 顶部一行：左侧「虚拟屏」、右侧「工作台」翻页入口，只保留方角半括号箭头 + 文字，不用实心箭头或圆形底。
+                // 人格选择器放在这行正中间：紧贴在聊天框（Logo 趴沿）的正上方一点，不再占顶栏正中。
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(start = VaporSize.ChatBarPadding, end = VaporSize.ChatBarPadding, top = 24.dp)
+                        .height(40.dp),
+                ) {
+                    IntroPageLink(
+                        label = "虚拟屏",
+                        pointsLeft = true,
+                        onClick = onOpenHome,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
+                    // 新对话首屏的人格入口：聊天框正上方居中（与「虚拟屏」「工作台」同一行）。
+                    Box(modifier = Modifier.align(Alignment.Center)) {
+                        personaSelector()
+                    }
+                    IntroPageLink(
+                        label = "工作台",
+                        pointsLeft = false,
+                        onClick = onOpenWorkspace,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+
+                // 先画 Logo，再由上方覆盖的输入框卡片盖住下半部分。
+                PeekVaporLogo(
+                    playing = playing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .size(IntroPeekLogoSize),
+                )
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(IntroPeekStripHeight))
+                    composer()
+                }
+            }
+        }
+    }
+}
+
+/** 趴在输入框上沿的 Vapor Logo：眼睛往上看并保持正立，仅外圈云朵缓缓顺时针旋转（一转 28s）。 */
+@Composable
+private fun PeekVaporLogo(
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var rotation by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        if (!playing) return@LaunchedEffect
+        var lastNanos = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (lastNanos != 0L) {
+                    val dt = ((now - lastNanos) / 1_000_000_000f).coerceAtMost(0.1f)
+                    rotation = (rotation + dt * 360f / IntroPeekSpinSeconds) % 360f
+                }
+                lastNanos = now
+            }
+        }
+    }
+    VaporLogo(
+        modifier = modifier.graphicsLayer {
+            // 整层绕两眼连线的中点旋转，只带动外圈云朵绕圈；
+            // 眼球在绘制时按 -rotation 反向补偿，始终正立留在框沿上方。
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.652f, 0.451f)
+            rotationZ = rotation
+        },
+        state = VaporLogoState.Afk,
+        playing = playing,
+        gaze = Offset(0f, IntroPeekGazeUp),
+        cloudSpinDeg = 0f,
+        eyeCounterRotateDeg = { -rotation },
+        contentDescription = "Vapor",
+    )
+}
+
+/** 介绍页左右翻页入口：「虚拟屏」与「工作台」。 */
+@Composable
+private fun IntroPageLink(
+    label: String,
+    pointsLeft: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = rememberVaporInteractionSource()
+    val contentColor = VaporColors.OnSurface.copy(alpha = 0.88f)
+    Row(
+        modifier = modifier
+            .height(40.dp)
+            .vaporPressScale(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                contentDescription = if (pointsLeft) "前往虚拟屏" else "前往工作台"
+            }
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (pointsLeft) {
+            HalfBracketArrow(
+                pointsLeft = true,
+                tint = contentColor,
+                modifier = Modifier.size(width = 12.dp, height = 20.dp),
+            )
+            IntroLinkLabel(label, contentColor)
+        } else {
+            IntroLinkLabel(label, contentColor)
+            HalfBracketArrow(
+                pointsLeft = false,
+                tint = contentColor,
+                modifier = Modifier.size(width = 12.dp, height = 20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IntroLinkLabel(text: String, color: Color) {
+    VaporText(
+        text = text,
+        style = VaporType.BodySmall.copy(
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            letterSpacing = 0.3.sp,
+        ),
+        color = color,
+        maxLines = 1,
+    )
+}
+
+/**
+ * 方角半括号箭头：直角折线（90° 尖角）+ 方头线帽，只保留箭头的一半括弧轮廓，不带箭杆。
+ */
+@Composable
+private fun HalfBracketArrow(
+    pointsLeft: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = 2.dp.toPx()
+        val mx = w - 2.dp.toPx() // 与左尖点对称，保证方头线帽落在画布内
+        val vertex = Offset(2.dp.toPx().coerceAtMost(w * 0.25f), h * 0.5f)
+        val tipX = mx.coerceAtLeast(w * 0.58f)
+        val topY = h * 0.10f
+        val bottomY = h * 0.90f
+        val path = Path().apply {
+            if (pointsLeft) {
+                moveTo(tipX, topY)
+                lineTo(vertex.x, vertex.y)
+                lineTo(tipX, bottomY)
+            } else {
+                moveTo(w - tipX, topY)
+                lineTo(w - vertex.x, vertex.y)
+                lineTo(w - tipX, bottomY)
+            }
+        }
+        drawPath(
+            path = path,
+            color = tint,
+            style = Stroke(
+                width = stroke,
+                cap = StrokeCap.Square,
+                join = StrokeJoin.Miter,
+            ),
+        )
+    }
+}
+
+/** 生成中：三个点依次呼吸，替代静态省略号。 */
+@Composable
+private fun TypingDots() {
+    val transition = rememberInfiniteTransition(label = "typing")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { index ->
+            val alpha by transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 600, delayMillis = index * 140, easing = VaporMotion.Standard),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "dot$index",
+            )
+            Box(
+                modifier = Modifier
+                    .padding(end = 5.dp)
+                    .size(5.dp)
+                    .background(VaporColors.OnSurfaceVariant.copy(alpha = alpha)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Composer(
+    settings: VaporSettings,
+    running: Boolean,
+    stats: ContextStats,
+    contextWindow: Int,
+    compacting: Boolean,
+    canCompactContext: Boolean,
+    onCompactContext: () -> Unit,
+    onSelectModel: (providerId: String, modelId: String) -> Unit,
+    onSelectEffort: (EffortOption) -> Unit,
+    onOpenAllModels: () -> Unit,
+    onSend: (String) -> Unit,
+    onSendInterrupt: (String) -> Unit = {},
+    onStop: () -> Unit,
+    onOpenSettings: () -> Unit,
+    attachments: List<ChatAttachment> = emptyList(),
+    attachmentBusy: String? = null,
+    onAttachUris: (List<Uri>) -> Unit = {},
+    onRemoveAttachment: (String) -> Unit = {},
+    knowledgeEnabled: Boolean = false,
+    selectedKnowledgeBaseIds: List<String> = emptyList(),
+    knowledgeRevision: Long = 0L,
+    loadKnowledgeBases: suspend () -> List<KnowledgeBaseInfo> = { emptyList() },
+    onKnowledgeSelectionChange: (List<String>) -> Unit = {},
+    queued: List<QueuedMessage> = emptyList(),
+    queueRecall: QueueRecall? = null,
+    onConsumeQueueRecall: () -> Unit = {},
+    voice: VoiceController,
+    onOpenVoiceModels: (String?) -> Unit,
+    askQuestionActive: Boolean = false,
+    askDraftResetKey: Int = 0,
+    onSubmitAskText: (String) -> Unit = {},
+) {
+    // 用 TextFieldValue 而不是纯 String：语音回填、取消恢复、斜杠补全都显式把光标放到文本末尾，
+    // 否则外部改文案时光标会停在最左边。
+    var textField by remember { mutableStateOf(TextFieldValue("")) }
+    // 聊天页出现后提前加载流式识别模型；第一次点麦克风不用再等模型初始化。
+    LaunchedEffect(voice) { voice.prewarmAsr() }
+    val text = textField.text
+    fun setText(value: String, selection: TextRange = TextRange(value.length)) {
+        textField = TextFieldValue(value, selection)
+    }
+    var modelPopupOpen by remember { mutableStateOf(false) }
+    var slashMenuOpen by remember { mutableStateOf(false) }
+    var attachMenuOpen by remember { mutableStateOf(false) }
+    var knowledgePickerOpen by remember { mutableStateOf(false) }
+    var knowledgeBases by remember { mutableStateOf<List<KnowledgeBaseInfo>>(emptyList()) }
+    var contextPopupOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(knowledgeEnabled, knowledgeRevision, knowledgePickerOpen) {
+        if (knowledgeEnabled) {
+            knowledgeBases = runCatching { loadKnowledgeBases() }.getOrDefault(emptyList())
+        } else {
+            knowledgeBases = emptyList()
+            knowledgePickerOpen = false
+        }
+    }
+    // 相册多选（系统 Photo Picker，无需存储权限）与文件多选（系统文档选择器）。
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) onAttachUris(uris)
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) onAttachUris(uris)
+    }
+    // 离线语音输入：先确认麦克风权限，再交给 VoiceController（模型未下载时它会给出反馈而不是录音）。
+    var pendingInputFocus by remember { mutableStateOf(false) }
+    var voiceBaseText by remember { mutableStateOf("") }
+    var voiceBound by remember { mutableStateOf(false) }
+    val localContext = androidx.compose.ui.platform.LocalContext.current
+    // 语音返回的是“本次语音的全文”（边说边出的预览、定稿、后台校正都会回调），
+    // 输入框显示为「开始录音前的内容 + 语音全文」；用户中途手动编辑后立即解绑，不再覆盖。
+    fun applyVoiceText(full: String) {
+        if (!voiceBound) return
+        setText(appendRecognizedText(voiceBaseText, full))
+        if (!voice.recording) pendingInputFocus = true
+    }
+    fun startVoiceSession() {
+        voiceBaseText = text
+        voiceBound = true
+        pendingInputFocus = true
+        voice.startListening { full -> applyVoiceText(full) }
+    }
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceSession()
+        else voice.reportMicUnavailable()
+    }
+    fun beginVoiceInput() {
+        if (voice.recording) {
+            voice.stopListening()
+            return
+        }
+        if (voice.transcribing) return
+        // 识别模型没下载：只弹反馈（带「去下载」），不录音也不改输入框内容。
+        if (!voice.isStreamAsrReady() && !voice.isAsrReady()) {
+            voice.startListening { }
+            return
+        }
+        if (localContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            startVoiceSession()
+        }
+    }
+    // 按钮打开的命令面板是聚焦弹层（点空白收起）；手打 "/" 自动弹出的面板不抢输入框焦点与键盘。
+    var slashMenuFocusable by remember { mutableStateOf(true) }
+    val inputFocusRequester = remember { FocusRequester() }
+    var anchorTopPx by remember { mutableIntStateOf(0) }
+    val activeProvider = settings.activeProvider
+    val activeModel = settings.activeModel
+    val effort = EffortOption.fromWire(settings.thinkingLevel)
+
+    // 撤回排队消息：把文本回填到输入框（已有草稿则换行追加），并聚焦让用户继续编辑。
+    val currentDraft by rememberUpdatedState(textField.text)
+    // ask_question 进入下一题 / 提交 / 跳过后清空输入框，避免上一题的自定义答案残留到下一题或聊天草稿。
+    LaunchedEffect(askDraftResetKey) {
+        if (askDraftResetKey > 0) {
+            voiceBound = false
+            if (textField.text.isNotEmpty()) setText("")
+            slashMenuOpen = false
+        }
+    }
+    LaunchedEffect(askQuestionActive) {
+        if (askQuestionActive) {
+            slashMenuOpen = false
+            attachMenuOpen = false
+        }
+    }
+    LaunchedEffect(queueRecall?.seq) {
+        val recall = queueRecall ?: return@LaunchedEffect
+        setText(ChatQueueReducer.mergeRecallText(currentDraft, recall.text))
+        slashMenuOpen = false
+        pendingInputFocus = true
+        onConsumeQueueRecall()
+    }
+
+    // 选中命令后等弹层退出焦点，再把光标交回输入框，方便接着写正文。
+    LaunchedEffect(slashMenuOpen, pendingInputFocus) {
+        if (pendingInputFocus && !slashMenuOpen) {
+            pendingInputFocus = false
+            inputFocusRequester.requestFocus()
+        }
+    }
+
+    val density = LocalDensity.current
+    val windowHeightPx = LocalWindowInfo.current.containerSize.height
+    val screenCornerPx = rememberScreenBottomCornerRadiusPx()
+    // 输入框底边到窗口底部的距离（含底部留白与导航栏占位）；布局后回填。
+    var bottomGapPx by remember { mutableIntStateOf(0) }
+    // 圆角屏：输入框下沿贴近屏幕底部圆角时，底部两角按「屏幕圆角半径 − 离底距离」内收。
+    // 底边距与左右边距同为 ChatPadding 时，圆弧圆心与屏幕圆角圆心重合，整圈间隙均匀；直角屏、远离底部或被键盘顶起时半径为 0。
+    val bottomCorner = with(density) { (screenCornerPx - bottomGapPx).coerceAtLeast(0).toDp() }
+    val composerShape = RoundedCornerShape(
+        topStart = 0.dp,
+        topEnd = 0.dp,
+        bottomEnd = bottomCorner,
+        bottomStart = bottomCorner,
+    )
+
+    Column(
+        modifier = Modifier
+            .onGloballyPositioned { coords -> anchorTopPx = coords.positionInWindow().y.toInt() }
+            .fillMaxWidth()
+            // 左右与底部都用 ChatBarPadding（20dp）：上下栏统一对齐到 20dp，底边抬高后与圆角屏的圆弧同心。
+            .padding(start = VaporSize.ChatBarPadding, end = VaporSize.ChatBarPadding, top = 10.dp, bottom = VaporSize.ChatBarPadding)
+            .onGloballyPositioned { coords ->
+                val bottom = coords.positionInWindow().y.toInt() + coords.size.height
+                bottomGapPx = (windowHeightPx - bottom).coerceAtLeast(0)
+            }
+            .clip(composerShape)
+            .background(VaporColors.ComposerSurface, composerShape)
+            .border(1.dp, VaporColors.ComposerBorder, composerShape)
+            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
+    ) {
+        // 朗读状态条：正在读出哪段回答，点「停止」立刻打断。
+        VoiceSpeakingStrip(voice)
+        // 语音输入状态条：录音计时 / 边说边出字 / 收尾 / 后台校正中。
+        VoiceCaptureStrip(
+            voice = voice,
+            onStop = { voice.stopListening() },
+            onCancel = {
+                voice.cancelListening()
+                if (voiceBound) {
+                    setText(voiceBaseText)
+                    voiceBound = false
+                }
+            },
+        )
+        // 待发送附件：图片缩略图 / 文件小卡，可单个移除；附件解析中显示进度提示。
+        PendingAttachmentStrip(
+            attachments = attachments,
+            busyText = attachmentBusy,
+            onRemove = onRemoveAttachment,
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 40.dp)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+        ) {
+            if (text.isEmpty()) {
+                VaporText(
+                    text = when {
+                        askQuestionActive -> "输入自定义答案…"
+                        running && attachments.isNotEmpty() -> "添加说明，发送后排队"
+                        running -> "输入消息加入排队…"
+                        attachments.isNotEmpty() -> "添加说明，或直接发送"
+                        else -> "交给 Vapor 完成"
+                    },
+                    style = VaporType.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.1.sp),
+                    color = VaporColors.Placeholder,
+                    maxLines = 1,
+                )
+            }
+            BasicTextField(
+                value = textField,
+                onValueChange = { value ->
+                    // 用户手动改输入框：立刻停止语音回填，避免后续流式更新/迟到校正覆盖手动编辑。
+                    if (voiceBound) voiceBound = false
+                    textField = value
+                    if (askQuestionActive) {
+                        // 答题期间输入框只用于填写自定义答案，不触发斜杠命令补全。
+                        if (slashMenuOpen) slashMenuOpen = false
+                    } else {
+                        // 与 Pi 一致：输入 "/" 开头就实时弹出命令补全并按前缀过滤；
+                        // 出现空白（进入参数区）或没有匹配项时收起。
+                        val query = SlashCommands.queryOf(value.text)
+                        if (query != null && SlashCommands.matching(query).isNotEmpty()) {
+                            if (!slashMenuOpen || slashMenuFocusable) {
+                                slashMenuOpen = true
+                                slashMenuFocusable = false
+                            }
+                        } else if (slashMenuOpen && !slashMenuFocusable) {
+                            slashMenuOpen = false
+                        }
+                    }
+                },
+                textStyle = VaporType.Body.copy(fontSize = 15.sp, lineHeight = 22.sp, color = VaporColors.OnSurface),
+                cursorBrush = SolidColor(VaporColors.Primary),
+                maxLines = 5,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(inputFocusRequester),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box {
+                ComposerModelPill(
+                    modelName = activeModel?.title ?: "未选择",
+                    providerName = activeProvider?.name ?: "Vapor",
+                    effortLabel = effort.label,
+                    effortIsTop = effort == EffortOption.MAX,
+                    expanded = modelPopupOpen,
+                    enabled = true,
+                    onClick = {
+                        modelPopupOpen = !modelPopupOpen
+                        if (modelPopupOpen) {
+                            slashMenuOpen = false
+                            contextPopupOpen = false
+                            attachMenuOpen = false
+                        }
+                    },
+                )
+                if (modelPopupOpen) {
+                    ComposerModelPopup(
+                        anchorTopPx = anchorTopPx,
+                        settings = settings,
+                        onSelectModel = onSelectModel,
+                        onOpenAllModels = {
+                            modelPopupOpen = false
+                            onOpenAllModels()
+                        },
+                        onSelectEffort = onSelectEffort,
+                        onDismissRequest = { modelPopupOpen = false },
+                    )
+                }
+            }
+
+            Box {
+                ComposerSlashButton(
+                    expanded = slashMenuOpen,
+                    onClick = {
+                        if (slashMenuOpen) {
+                            slashMenuOpen = false
+                        } else {
+                            slashMenuOpen = true
+                            slashMenuFocusable = true
+                            modelPopupOpen = false
+                            contextPopupOpen = false
+                            attachMenuOpen = false
+                        }
+                    },
+                )
+                if (slashMenuOpen) {
+                    ComposerSlashPopup(
+                        anchorTopPx = anchorTopPx,
+                        query = SlashCommands.queryOf(text).orEmpty(),
+                        focusable = slashMenuFocusable,
+                        onSelect = { command ->
+                            setText("/${command.name} ")
+                            slashMenuOpen = false
+                            pendingInputFocus = true
+                        },
+                        onDismissRequest = { slashMenuOpen = false },
+                    )
+                }
+            }
+
+            // 附件入口：点击弹出「图片 / 文件」来源选择。
+            Box {
+                ComposerAttachButton(
+                    expanded = attachMenuOpen,
+                    enabled = attachmentBusy == null,
+                    onClick = {
+                        if (attachMenuOpen) {
+                            attachMenuOpen = false
+                        } else {
+                            attachMenuOpen = true
+                            modelPopupOpen = false
+                            slashMenuOpen = false
+                            contextPopupOpen = false
+                        }
+                    },
+                )
+                if (attachMenuOpen) {
+                    ComposerAttachPopup(
+                        anchorTopPx = anchorTopPx,
+                        onPickImages = {
+                            attachMenuOpen = false
+                            runCatching {
+                                imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            }
+                        },
+                        onPickFiles = {
+                            attachMenuOpen = false
+                            runCatching { filePicker.launch(arrayOf("*/*")) }
+                        },
+                        onDismissRequest = { attachMenuOpen = false },
+                    )
+                }
+            }
+
+            // 知识库选择器：只对当前会话生效，多选写入 conversation.knowledgeBaseIds。
+            if (knowledgeEnabled) {
+                Box {
+                    ComposerKnowledgeButton(
+                        expanded = knowledgePickerOpen,
+                        selectedCount = selectedKnowledgeBaseIds.size,
+                        onClick = {
+                            knowledgePickerOpen = !knowledgePickerOpen
+                            if (knowledgePickerOpen) {
+                                modelPopupOpen = false
+                                slashMenuOpen = false
+                                attachMenuOpen = false
+                                contextPopupOpen = false
+                            }
+                        },
+                    )
+                    if (knowledgePickerOpen) {
+                        KnowledgeBasePickerSheet(
+                            bases = knowledgeBases,
+                            selectedIds = selectedKnowledgeBaseIds,
+                            onToggle = { id ->
+                                val next = if (id in selectedKnowledgeBaseIds) {
+                                    selectedKnowledgeBaseIds - id
+                                } else {
+                                    selectedKnowledgeBaseIds + id
+                                }
+                                onKnowledgeSelectionChange(next)
+                            },
+                            onDismissRequest = { knowledgePickerOpen = false },
+                        )
+                    }
+                }
+            }
+
+            // 离线语音输入：点一下开始录音（模型未下载会弹出模型弹层并高亮缺失项），再点一下结束并识别。
+            ComposerVoiceButton(
+                recording = voice.recording,
+                transcribing = voice.transcribing,
+                enabled = !voice.transcribing,
+                onClick = { beginVoiceInput() },
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            // 上下文球：圆环显示当前会话占模型上下文窗口的比例，点击弹出用量面板。
+            Box {
+                ContextUsageButton(
+                    stats = stats,
+                    contextWindow = contextWindow,
+                    expanded = contextPopupOpen,
+                    onClick = {
+                        contextPopupOpen = !contextPopupOpen
+                        if (contextPopupOpen) {
+                            modelPopupOpen = false
+                            slashMenuOpen = false
+                            attachMenuOpen = false
+                        }
+                    },
+                )
+                if (contextPopupOpen) {
+                    ContextUsagePopup(
+                        anchorTopPx = anchorTopPx,
+                        stats = stats,
+                        contextWindow = contextWindow,
+                        compacting = compacting,
+                        canCompact = canCompactContext,
+                        onCompact = onCompactContext,
+                        onDismissRequest = { contextPopupOpen = false },
+                    )
+                }
+            }
+
+            val sendInteraction = rememberVaporInteractionSource()
+            val haptic = LocalHapticFeedback.current
+            val hasDraft = text.isNotBlank() || attachments.isNotEmpty()
+            val showStreamingSend = running && hasDraft && !askQuestionActive
+            fun submitDraft(interrupt: Boolean) {
+                val value = text
+                if (askQuestionActive) {
+                    // 提问面板在等回答时，输入框里的文字作为当前问题的自定义答案提交，不发给聊天。
+                    if (value.isNotBlank()) {
+                        if (voice.recording || voice.transcribing || voice.correcting) voice.cancelListening()
+                        voiceBound = false
+                        setText("")
+                        slashMenuOpen = false
+                        attachMenuOpen = false
+                        onSubmitAskText(value)
+                    }
+                    return
+                }
+                if (value.isNotBlank() || attachments.isNotEmpty()) {
+                    if (voice.recording || voice.transcribing || voice.correcting) voice.cancelListening()
+                    voiceBound = false
+                    setText("")
+                    slashMenuOpen = false
+                    attachMenuOpen = false
+                    if (interrupt) onSendInterrupt(value) else onSend(value)
+                }
+            }
+            if (showStreamingSend) {
+                // 运行中已有新草稿：主按钮负责排队发送（长按=立即插话），左侧额外给出停止按钮。
+                val stopInteraction = rememberVaporInteractionSource()
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .background(VaporColors.SurfaceContainerHighest)
+                        .then(Modifier.vaporPressOverlay(stopInteraction))
+                        .then(Modifier.vaporPressScale(stopInteraction))
+                        .vaporClickable(stopInteraction) { onStop() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VaporIcon(
+                        imageVector = Icons.Outlined.Stop,
+                        contentDescription = "停止生成",
+                        modifier = Modifier.size(20.dp),
+                        tint = VaporColors.OnSurface,
+                    )
+                }
+            }
+            val stopMode = running && !hasDraft && !askQuestionActive
+            val askInputEmpty = askQuestionActive && text.isBlank()
+            val sendColor by androidx.compose.animation.animateColorAsState(
+                targetValue = if (stopMode || askInputEmpty) VaporColors.SurfaceContainerHighest else VaporColors.Primary,
+                animationSpec = tween(VaporMotion.DurationControl, easing = VaporMotion.Standard),
+                label = "sendColor",
+            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(sendColor)
+                    .then(Modifier.vaporPressOverlay(sendInteraction))
+                    .then(Modifier.vaporPressScale(sendInteraction))
+                    .combinedClickable(
+                        interactionSource = sendInteraction,
+                        indication = null,
+                        onClick = {
+                            if (stopMode) {
+                                onStop()
+                            } else {
+                                submitDraft(interrupt = false)
+                            }
+                        },
+                        onLongClick = if (showStreamingSend) {
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                submitDraft(interrupt = true)
+                            }
+                        } else {
+                            null
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                AnimatedContent(
+                    targetState = stopMode,
+                    transitionSpec = {
+                        (scaleIn(tween(VaporMotion.DurationControl, easing = VaporMotion.EmphDecelerate), initialScale = 0.5f) +
+                            fadeIn(tween(VaporMotion.DurationControl))) togetherWith
+                            (scaleOut(tween(VaporMotion.DurationPress), targetScale = 0.5f) +
+                                fadeOut(tween(VaporMotion.DurationPress)))
+                    },
+                    label = "sendIcon",
+                ) { stop ->
+                    VaporIcon(
+                        imageVector = if (stop) Icons.Outlined.Stop else Icons.Outlined.ArrowUpward,
+                        contentDescription = when {
+                            stop -> "停止"
+                            askQuestionActive -> "提交自定义回答"
+                            showStreamingSend -> "排队发送，长按立即插话"
+                            else -> "发送"
+                        },
+                        modifier = Modifier.size(20.dp),
+                        tint = if (stop || askInputEmpty) VaporColors.OnSurfaceVariant else VaporColors.OnPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApprovalDialog(viewModel: ChatViewModel) {
+    val approval = viewModel.pendingApproval ?: return
+    Dialog(onDismissRequest = { viewModel.respondApproval(false) }) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(VaporColors.SheetSurface)
+                .border(1.dp, VaporColors.OutlineVariant)
+                .padding(18.dp),
+        ) {
+            val spec = studio.unl.vapor.work.specOf(approval.request.toolName)
+            val entries = studio.unl.vapor.work.toolArgumentEntries(approval.request.arguments)
+            VaporText(text = "允许调用「${spec.title}」？", style = VaporType.ItemHeadline, color = VaporColors.OnSurface)
+            // 后台会话（用户已切到别的对话）发起的审批：标明它来自哪个会话，避免不知道是哪个任务在请求。
+            if (approval.convId != viewModel.currentConversationId) {
+                val fromTitle = viewModel.conversations.firstOrNull { it.id == approval.convId }?.title
+                if (!fromTitle.isNullOrBlank()) {
+                    VaporText(
+                        text = "来自后台会话「$fromTitle」",
+                        style = VaporType.Caption,
+                        color = VaporColors.Primary,
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            VaporText(
+                text = "${approval.request.toolName} · ${spec.groupLabel} · ${approval.request.description}",
+                style = VaporType.BodySmall,
+                color = VaporColors.OnSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            if (entries.isEmpty()) {
+                VaporText(
+                    text = "（无参数）",
+                    style = VaporType.Caption,
+                    color = VaporColors.TextTertiary,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    entries.take(6).forEach { (key, value) ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            VaporText(
+                                text = key,
+                                style = VaporType.Caption,
+                                color = VaporColors.TextTertiary,
+                                modifier = Modifier.width(72.dp),
+                            )
+                            VaporText(
+                                text = if (value.length > 120) value.take(119) + "…" else value,
+                                style = VaporType.Caption,
+                                color = VaporColors.OnSurface,
+                                maxLines = 3,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    if (entries.size > 6) {
+                        VaporText(
+                            text = "…另有 ${entries.size - 6} 项参数",
+                            style = VaporType.Caption,
+                            color = VaporColors.TextTertiary,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                VaporButton(
+                    text = "拒绝",
+                    onClick = { viewModel.respondApproval(false) },
+                    style = studio.unl.vapor.ui.components.VaporButtonStyle.Ghost,
+                    modifier = Modifier.weight(1f),
+                )
+                VaporButton(
+                    text = "允许",
+                    onClick = { viewModel.respondApproval(true) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 悬浮「上一条信息」按钮：把第 [index] 条消息滚到顶栏下沿（和正常滚动停在一条消息开头时的位置一致）。
+ * LazyColumn 的 scrollToItem(index, 0) 会把该项贴在视口最顶端（被状态栏和顶栏压住）；
+ * 传负的 scrollOffset（-顶部 contentPadding）让它一次动画就落在顶栏下沿，不会先滚到顶再瞬间往下补一截。
+ */
+private suspend fun LazyListState.scrollToMessageTop(index: Int, animated: Boolean) {
+    if (index < 0) return
+    if (index == 0) {
+        if (animated) animateScrollToItem(0) else scrollToItem(0)
+        return
+    }
+    val topPadding = layoutInfo.beforeContentPadding
+    if (animated) {
+        animateScrollToItem(index, scrollOffset = -topPadding)
+    } else {
+        scrollToItem(index)
+        scrollBy(-topPadding.toFloat())
+    }
+}
+
+/**
+ * 把列表滚到第 [index] 条（通常是最后一条消息）的最底部：
+ * 条目比一屏还长时 scrollToItem 只会把它顶部对齐视口，这里再按实际测量高度补滚差额，
+ * 保证流式跟随时始终看到最新输出的最后一行。[animated] 为 true 时平滑滚动，过程中可被手指拖动打断。
+ */
+private suspend fun LazyListState.scrollToTail(index: Int, animated: Boolean) {
+    if (index < 0) return
+    var last = layoutInfo.visibleItemsInfo.lastOrNull { it.index == index }
+    if (last == null) {
+        if (animated) animateScrollToItem(index) else scrollToItem(index)
+        last = layoutInfo.visibleItemsInfo.lastOrNull { it.index == index }
+    }
+    if (last != null) {
+        // viewportEndOffset 含底部 contentPadding（输入区高度），真实内容底边要减掉 afterContentPadding，
+        // 否则会停在输入区上沿多出的那段距离，看着像到底了其实还差一截。
+        val contentBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+        val overflow = last.offset + last.size - contentBottom
+        if (overflow > 0) {
+            if (animated) animateScrollBy(overflow.toFloat()) else scrollBy(overflow.toFloat())
+        }
+    }
+}
+
+/** 长会话窗口化：初始只把最近这么多条消息交给 LazyColumn 排版；点「加载更早消息」每次再向前补这么多条。 */
+private const val CHAT_WINDOW_INITIAL = 40
+private const val CHAT_WINDOW_PAGE = 40
+
+/** 根据当前会话状态推导 Vapor Logo 的动画预设：待机 AFK；等待模型回复（首 token / 类似等待操作）用悠闲的 AFK 待机动画；思考；工具运行搜索；正文流式输出气泡呼吸。 */
+private fun vaporLogoStateOf(item: ChatItem?, running: Boolean): VaporLogoState {
+    if (!running) return VaporLogoState.Afk
+    val active = item?.takeIf { it.role == "assistant" && it.pending } ?: return VaporLogoState.Afk
+    return when {
+        active.tools.any { it.status == ToolStatus.Running } -> VaporLogoState.Searching
+        active.text.isNotBlank() -> VaporLogoState.Bubble
+        active.thinking.isNotBlank() -> VaporLogoState.Thinking
+        else -> VaporLogoState.Afk
+    }
+}
+
+/**
+ * 常驻顶栏的标题切换动画：旧标题向右滑出并渐隐，新标题从左侧划入并渐显。
+ * 主界面「Vapor」⇄ 会话标题（以及会话之间切换）都在同一位置做这条过渡，顶栏本身不动、不裁切。
+ * 静止时只是一行普通 [VaporType.BarTitle]；动画期间标题列的容器裁掉滑出部分，不压到右侧图标。
+ */
+@Composable
+private fun AnimatedBarTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    var shown by remember { mutableStateOf(title) }
+    var leaving by remember { mutableStateOf<String?>(null) }
+    // 新标题为空（回主界面）：旧标题向左滑出，和返回键、副标题一起向左收回；否则旧标题向右让位，新标题从左侧划入。
+    var leavingToLeft by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(title) {
+        if (title == shown) return@LaunchedEffect
+        leaving = shown
+        leavingToLeft = title.isBlank()
+        shown = title
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = BarNavTransitionMs, easing = VaporMotion.Standard),
+        )
+        leaving = null
+    }
+    val slidePx = with(LocalDensity.current) { BarNavSlideDp.toPx() }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clipToBounds(),
+    ) {
+        val out = leaving
+        if (out != null) {
+            VaporText(
+                text = out,
+                modifier = Modifier.graphicsLayer {
+                    val p = progress.value.coerceIn(0f, 1f)
+                    translationX = if (leavingToLeft) -p * slidePx else p * slidePx
+                    alpha = 1f - p
+                },
+                style = VaporType.BarTitle,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+                softWrap = false,
+            )
+        }
+        VaporText(
+            text = shown,
+            modifier = Modifier.graphicsLayer {
+                val p = progress.value.coerceIn(0f, 1f)
+                translationX = -(1f - p) * slidePx
+                alpha = p
+            },
+            style = VaporType.BarTitle,
+            maxLines = 1,
+            // 顶栏中央让位给人格选择器后标题可用宽度变窄：静止时用省略号收尾，不再把半个字硬切掉。
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+        )
+    }
+}
+
+/**
+ * 常驻顶栏副标题（「Vapor · 模型」）：与返回键、标题共用同一条进度——
+ * 进对话时一起从左侧滑入并渐显，回主界面时一起向左滑出并渐隐（主界面不显示副标题）。
+ */
+@Composable
+private fun AnimatedBarSubtitle(
+    text: String,
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    VaporText(
+        text = text,
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val p = progress().coerceIn(0f, 1f)
+                translationX = -(1f - p) * BarNavSlideDp.toPx()
+                alpha = p
+            },
+        style = VaporType.BarSubtitle,
+        color = VaporColors.OnSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** 顶栏「主界面 ⇄ 对话页」切换时长：logo 缩小、返回键 / 标题 / 副标题滑入滑出共用同一条 cubic 曲线。 */
+private const val BarNavTransitionMs = 280
+
+/** 顶栏返回键 / 标题 / 副标题从左侧滑入的距离（dp）。 */
+private val BarNavSlideDp = 24.dp

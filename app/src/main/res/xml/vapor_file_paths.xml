@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 对话导出的分享副本只放在 cache/exports/ 下，其它私有目录不对外暴露。 -->
+    <cache-path
+        name="vapor_exports"
+        path="exports/" />
+    <!-- 附件「拍照」：系统相机只把这一张临时照片写进 cache/camera/，导入附件后由应用自行清理。 -->
+    <cache-path
+        name="vapor_camera"
+        path="camera/" />
+    <!-- Linux 沙盒文件通过 FileProvider 直接分享给其它应用（只读、仅本应用主动授权）；覆盖整个 rootfs，文件管理页可分享任意目录下的文件。 -->
+    <files-path
+        name="linux_sandbox_rootfs"
+        path="linux/ubuntu/rootfs/" />
+    <!-- 项目独立文件夹（files/projects/<projectId>/）：项目文件预览 / 分享时通过 FileProvider 只读授权。 -->
+    <files-path
+        name="vapor_projects"
+        path="projects/" />
+    <!-- 模型交付给用户的文件副本（files/delivered/<id>/<name>）：聊天里的文件卡片「用其他应用打开 / 分享」时只读授权。 -->
+    <files-path
+        name="vapor_delivered"
+        path="delivered/" />
+    <!-- 检查更新下载的新版 APK（cache/updates/）：只通过 FileProvider 交给系统安装器读取。 -->
+    <cache-path
+        name="vapor_updates"
+        path="updates/" />
+</paths>

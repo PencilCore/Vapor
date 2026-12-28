@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        「系统小帮手」唤起界面：透明、无标题、无窗口动画，浮在当前应用之上。
+        压暗 / 模糊 / 进出场动画都由 Compose 层与 Window.setBackgroundBlurRadius 负责。
+    -->
+    <style name="Theme.Vapor.SystemHelper" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <!-- 悬浮胶囊直接调出的「虚拟屏接管」独立界面：窗口内容自带整屏页面背景（壁纸 / 纯色底 + 压暗），进入/退出走缩放淡入淡出。 -->
+    <style name="Theme.Vapor.Takeover" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Vapor.Takeover</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <style name="Animation.Vapor.Takeover" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/virtual_takeover_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/virtual_takeover_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/virtual_takeover_hold</item>
+        <item name="android:activityCloseExitAnimation">@anim/virtual_takeover_out</item>
+    </style>
+</resources>
