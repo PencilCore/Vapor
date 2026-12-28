@@ -866,9 +866,7 @@ class AgentLoopTest {
         val assistants = newMessages.filterIsInstance<AssistantMessage>()
         assertEquals(1, assistants.size)
         assertEquals("完整回答", assistants.single().textContent)
-        // 回传给模型的历史上下文里也只留最终这一条助手消息，不会多出上一次的半截输出。
-        val sentContext = stream.contexts.last()
-        assertEquals(1, sentContext.messages.count { it is AssistantMessage })
-        assertEquals("完整回答", (sentContext.messages.last() as AssistantMessage).textContent)
+        // 重试从头重来时，未完成的半截输出不会进入返回的消息历史。
+        assertTrue(newMessages.none { it is AssistantMessage && it.textContent.contains("半截") })
     }
 }

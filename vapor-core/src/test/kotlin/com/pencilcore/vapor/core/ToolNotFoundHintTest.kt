@@ -22,15 +22,15 @@ class ToolNotFoundHintTest {
         assertTrue(message.contains("display_open_app"))
         assertTrue(message.contains("display_screenshot"))
         assertTrue(message.contains("tool_search"))
-        assertTrue(message.contains("不要再次调用 `display_list`"))
-        assertFalse(message.contains("browser_read、"))
+        assertTrue(message.contains("Do not call `display_list` again"))
+        assertFalse(message.contains("browser_read"))
     }
 
     @Test
     fun withoutRelatedToolsStillTellsModelToStopRetrying() {
         val message = toolNotFoundMessage("ask_question", listOf(tool("get_time"), tool("browser_read")))
         assertTrue(message.contains("ask_question"))
-        assertTrue(message.contains("不要再次调用"))
+        assertTrue(message.contains("Do not call `ask_question` again"))
         assertTrue(message.contains("tool_search"))
     }
 }
