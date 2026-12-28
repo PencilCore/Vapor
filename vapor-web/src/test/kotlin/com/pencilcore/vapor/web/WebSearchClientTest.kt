@@ -476,7 +476,8 @@ class WebSearchClientTest {
             assertTrue(e.message!!.contains("Bing"))
             assertTrue(e.message!!.contains("403"))
         }
-        assertEquals(1, forbidden.requests.size)
+        // 任意 HTTP 失败都会先重试一次，403 也一样。
+        assertEquals(2, forbidden.requests.size)
 
         // 429 与其它后端一致：自动重试一次后成功
         var calls = 0
