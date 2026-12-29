@@ -929,7 +929,7 @@ private fun SettingsRootPage(
                 SettingsCard {
                     SettingsLinkRow(
                         title = "GitHub",
-                        subtitle = "github.com/PencilCore/Vapor",
+                        subtitle = "github.com/PencilCore/vapor-agent",
                         leadingIcon = Icons.Outlined.Code,
                         onClick = { VaporUpdateInstaller.openExternalUrl(context, VaporUpdates.GITHUB_URL) },
                     )

@@ -66,7 +66,7 @@ class VaporUpdatesTest {
               "tag_name": "v0.2.0",
               "name": "Vapor 0.2.0",
               "body": "Fix crash\nImprove update UI",
-              "html_url": "https://github.com/PencilCore/Vapor/releases/tag/v0.2.0",
+              "html_url": "https://github.com/PencilCore/vapor-agent/releases/tag/v0.2.0",
               "assets": [
                 {"name": "app-arm64-v8a-release.apk", "browser_download_url": "https://example.com/app.apk", "size": 12345},
                 {"name": "invalid-without-url", "size": 1},
@@ -83,7 +83,7 @@ class VaporUpdatesTest {
         assertEquals("0.2.0", release.version)
         assertEquals("Vapor 0.2.0", release.title)
         assertEquals("Fix crash\nImprove update UI", release.notes)
-        assertEquals("https://github.com/PencilCore/Vapor/releases/tag/v0.2.0", release.pageUrl)
+        assertEquals("https://github.com/PencilCore/vapor-agent/releases/tag/v0.2.0", release.pageUrl)
         assertEquals(2, release.assets.size)
         assertEquals("app-arm64-v8a-release.apk", release.assets[0].name)
         assertEquals(12345L, release.assets[0].sizeBytes)

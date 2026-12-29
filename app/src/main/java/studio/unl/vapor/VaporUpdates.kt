@@ -56,13 +56,13 @@ internal sealed interface VaporUpdateResult {
 /**
  * Vapor 的更新检查与安装包下载。
  *
- * 版本信息来自 `https://api.github.com/repos/PencilCore/Vapor/releases/latest`；
+ * 版本信息来自 `https://api.github.com/repos/PencilCore/vapor-agent/releases/latest`；
  * 下载走 Release 资产的 `browser_download_url`，按设备 ABI 优先选 arm64-v8a / x86_64 拆分包，
  * 没有再退回 universal 包。纯解析与选择逻辑独立成函数，方便单元测试。
  */
 internal object VaporUpdates {
     const val GITHUB_OWNER = "PencilCore"
-    const val GITHUB_REPO = "Vapor"
+    const val GITHUB_REPO = "vapor-agent"
     const val GITHUB_URL = "https://github.com/$GITHUB_OWNER/$GITHUB_REPO"
     const val RELEASES_URL = "$GITHUB_URL/releases"
     const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
