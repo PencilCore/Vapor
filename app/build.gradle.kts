@@ -26,8 +26,8 @@ android {
         applicationId = "studio.unl.vapor"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2026122801
-        versionName = "0.1.0"
+        versionCode = 2026122901
+        versionName = "0.1.1"
 
         // 离线语音运行时 sherpa-onnx 的 AAR 带 4 个 ABI（arm64/armv7/x86/x86_64，解压约 148MB）；
         // 只保留 arm64-v8a 与 x86_64，并按 ABI 拆包另出一个 universal 包。
