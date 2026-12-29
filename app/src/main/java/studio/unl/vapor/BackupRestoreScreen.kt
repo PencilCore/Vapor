@@ -68,7 +68,12 @@ fun BackupRestoreScreen(onBack: () -> Unit) {
             error = null
             VaporBackup.exportBackup(context)
                 .onSuccess { result ->
-                    status = "已导出 ${result.fileName}（${formatBackupBytes(result.bytes)}）\n保存位置：${result.locationLabel}"
+                    val skippedNote = if (result.skipped.isEmpty()) "" else {
+                        val shown = result.skipped.take(3).joinToString("、")
+                        val more = if (result.skipped.size > 3) " 等" else ""
+                        "\n已跳过 ${result.skipped.size} 个无法读取的文件：$shown$more"
+                    }
+                    status = "已导出 ${result.fileName}（${formatBackupBytes(result.bytes)}）\n保存位置：${result.locationLabel}$skippedNote"
                 }
                 .onFailure { failure ->
                     error = "导出失败：${failure.message ?: "未知错误"}"

@@ -43,6 +43,8 @@ data class BackupExportResult(
     val fileName: String,
     val locationLabel: String,
     val bytes: Long,
+    /** 因权限不足或读取失败被跳过的条目（zip 内路径），导出仍算成功。 */
+    val skipped: List<String> = emptyList(),
 )
 
 /**
@@ -96,7 +98,7 @@ object VaporBackup {
             val fileName = "vapor-backup-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now)) + ".zip"
             val workDir = File(app.cacheDir, "backups").apply { mkdirs() }
             val zipFile = File(workDir, fileName)
-            var entryCount = 0
+            val skipped = ArrayList<String>()
             ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
                 val manifest = buildManifest(app, now)
                 zos.putNextEntry(ZipEntry("manifest.json"))
@@ -119,19 +121,33 @@ object VaporBackup {
                 for (dir in CONTENT_DIRS) {
                     val root = File(app.filesDir, dir)
                     if (!root.isDirectory) continue
-                    root.walkTopDown()
-                        .filter { it.isFile }
-                        .sortedBy { it.relativeTo(root).path }
-                        .forEach { file ->
-                            val relative = file.relativeTo(root).path.replace(File.separatorChar, '/')
-                            addFileToZip(zos, file, "files/$dir/$relative")
+                    val files = runCatching {
+                        root.walkTopDown()
+                            .filter { it.isFile }
+                            .sortedBy { it.relativeTo(root).path }
+                            .toList()
+                    }.getOrDefault(emptyList())
+                    for (file in files) {
+                        val relative = file.relativeTo(root).path.replace(File.separatorChar, '/')
+                        val entryName = "files/$dir/$relative"
+                        // 单个文件打不开（例如属主/权限不对导致 EACCES）只跳过它，不能让整份备份失败。
+                        val input = runCatching { file.inputStream() }.getOrNull()
+                        if (input == null) {
+                            skipped += entryName
+                            continue
                         }
+                        input.use { stream ->
+                            zos.putNextEntry(ZipEntry(entryName))
+                            stream.copyTo(zos, 64 * 1024)
+                            zos.closeEntry()
+                        }
+                    }
                 }
             }
             val bytes = zipFile.length()
             val location = saveZipToDownloads(app, fileName, zipFile)
             cleanupOldBackups(workDir)
-            BackupExportResult(fileName = fileName, locationLabel = location, bytes = bytes)
+            BackupExportResult(fileName = fileName, locationLabel = location, bytes = bytes, skipped = skipped)
         }
     }
 
