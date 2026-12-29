@@ -18,9 +18,32 @@ kotlin {
     }
 }
 
+// 固定发布签名密钥：本地从 ~/.gradle/gradle.properties 读取，CI 从 Secrets 注入的环境变量读取。
+// 未配置或密钥文件不存在时，release 继续退回 debug 签名。
+val vaporKeystoreFile: String? = System.getenv("VAPOR_KEYSTORE_FILE")
+    ?: providers.gradleProperty("vapor.keystoreFile").orNull
+val vaporKeystorePassword: String? = System.getenv("VAPOR_KEYSTORE_PASSWORD")
+    ?: providers.gradleProperty("vapor.keystorePassword").orNull
+val vaporKeyAlias: String? = System.getenv("VAPOR_KEY_ALIAS")
+    ?: providers.gradleProperty("vapor.keyAlias").orNull
+val vaporKeyPassword: String? = System.getenv("VAPOR_KEY_PASSWORD")
+    ?: providers.gradleProperty("vapor.keyPassword").orNull
+val useVaporReleaseKey = !vaporKeystoreFile.isNullOrBlank() && file(vaporKeystoreFile).exists()
+
 android {
     namespace = "studio.unl.vapor"
     compileSdk = 37
+
+    signingConfigs {
+        if (useVaporReleaseKey) {
+            create("vapor") {
+                storeFile = file(vaporKeystoreFile!!)
+                storePassword = vaporKeystorePassword
+                keyAlias = vaporKeyAlias
+                keyPassword = vaporKeyPassword
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "studio.unl.vapor"
@@ -65,9 +88,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // 用 debug 签名密钥给 release 包签名：可以直接覆盖安装现有 debug 包（不丢数据、无需卸载），
-            // 而非 debuggable 的 release 变体没有调试检查、Compose 也是 release 运行时，真机流畅度明显更好。
-            signingConfig = signingConfigs.getByName("debug")
+            // 优先使用固定发布密钥（本地 ~/.gradle/gradle.properties 或 CI Secrets 注入），
+            // 这样本地包与 CI 产物签名一致，可以互相覆盖安装；未配置时退回 debug 签名密钥。
+            signingConfig = if (useVaporReleaseKey) signingConfigs.getByName("vapor") else signingConfigs.getByName("debug")
         }
     }
 
