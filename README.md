@@ -10,15 +10,15 @@
   <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/i18n-6%20languages-7C4DFF" alt="i18n 6 languages">
   <img src="https://img.shields.io/badge/License-GPL--3.0-blue" alt="License GPL-3.0">
-  <a href="https://github.com/PencilCore/Vapor"><img src="https://img.shields.io/badge/GitHub-PencilCore%2FVapor-181717?logo=github" alt="GitHub"></a>
+  <a href="https://github.com/PencilCore/vapor-agent"><img src="https://img.shields.io/badge/GitHub-PencilCore%2Fvapor-agent-181717?logo=github" alt="GitHub"></a>
   <a href="https://www.npmjs.com/package/is-vibe-coded"><img src="https://img.shields.io/badge/Vibe%20Coded-%F0%9F%A4%96-ff69b4" alt="Vibe Coded"></a>
   <a href="report.md"><img src="badge.svg" alt="checkvibe"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/PencilCore/Vapor/releases/latest/download/Vapor-arm64-v8a.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ARM64--v8a-3DDC84?logo=android&logoColor=white" alt="下载 ARM64-v8a APK"></a>
-  <a href="https://github.com/PencilCore/Vapor/releases/latest/download/Vapor-x86_64.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-x86__64-3DDC84?logo=android&logoColor=white" alt="下载 x86_64 APK"></a>
-  <a href="https://github.com/PencilCore/Vapor/releases/latest/download/Vapor-universal.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Universal-0969DA?logo=android&logoColor=white" alt="下载 Universal APK"></a>
+  <a href="https://github.com/PencilCore/vapor-agent/releases/latest/download/Vapor-arm64-v8a.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-ARM64--v8a-3DDC84?logo=android&logoColor=white" alt="下载 ARM64-v8a APK"></a>
+  <a href="https://github.com/PencilCore/vapor-agent/releases/latest/download/Vapor-x86_64.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-x86__64-3DDC84?logo=android&logoColor=white" alt="下载 x86_64 APK"></a>
+  <a href="https://github.com/PencilCore/vapor-agent/releases/latest/download/Vapor-universal.apk"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Universal-0969DA?logo=android&logoColor=white" alt="下载 Universal APK"></a>
 </p>
 
 Vapor 是一个基于 [Pi](https://github.com/earendil-works/pi) 的 Agent，为你提供在手机上进行 Phone Use 与作为通用 Agent 的一些能力。
@@ -57,8 +57,8 @@ Vapor 是一个个人项目，针对我的体验及审美进行了特调。
 ## Contributors
 
 <p align="center">
-  <a href="https://github.com/PencilCore/Vapor/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=PencilCore/Vapor" alt="Contributors">
+  <a href="https://github.com/PencilCore/vapor-agent/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=PencilCore/vapor-agent" alt="Contributors">
   </a>
 </p>
 
