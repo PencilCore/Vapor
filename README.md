@@ -25,6 +25,8 @@ Vapor 是一个基于 [Pi](https://github.com/earendil-works/pi) 的 Agent，为
 不论是作为单纯的聊天客户端，还是作为 Agent 在移动端进行调试或开发。Vapor 希望为你提供简洁但功能丰富的体验。  
 Vapor 是一个个人项目，针对我的体验及审美进行了特调。
 
+**English** · Vapor is an agent built on [Pi](https://github.com/earendil-works/pi) that brings Phone Use and general-purpose agent capabilities to Android. It works as a minimal chat client or a mobile debugging and development agent, with screen reading, touch automation, a virtual display workbench, a browser, a terminal, voice control, and MCP support.
+
 | 虚拟屏幕工作台 | 文本聊天 | 多彩的选择 | 系统小帮手 |
 | :---: | :---: | :---: | :---: |
 | <img src="design/screenshot-workbench.jpg" alt="虚拟屏幕工作台：四座虚拟屏同时运行浏览器、日历、终端与笔记" width="100%"> | <img src="design/screenshot-theme-purple.jpg" alt="文本聊天界面" width="100%"> | <img src="design/screenshot-themes.jpg" alt="六款主题配色重叠拼图" width="100%"> | <img src="design/screenshot-helper.jpg" alt="系统小帮手：在当前屏幕上浮层识屏并回答" width="100%"> |
